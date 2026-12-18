@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/carloskafka/kafkaboost/compare/v1.5.0...v1.5.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **scripts:** run the ThrottleStop watchdog in a headless console ([#27](https://github.com/carloskafka/kafkaboost/issues/27)) ([73c179e](https://github.com/carloskafka/kafkaboost/commit/73c179eb5947b9f0c83eb536c4161393525e8615))
+
 ## [1.5.0](https://github.com/carloskafka/kafkaboost/compare/v1.4.0...v1.5.0) (2026-10-15)
 
 
