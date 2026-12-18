@@ -212,11 +212,22 @@ function Merge-ThrottleStopSettings([string]$InstallDir, [string]$SettingsFile) 
     return $count
 }
 
-# Logon trigger + 5-minute watchdog that starts ThrottleStop only when it is not running.
-function Register-ThrottleStopTask([string]$InstallDir, [string]$TaskName) {
+# Program and arguments of the watchdog action. powershell.exe is a console program, so Windows draws its console
+# window before -WindowStyle Hidden takes effect: every 5-minute run flashed a window. conhost.exe --headless
+# (Windows 10 1809+ / 11) hosts the console without ever creating a window.
+function Get-WatchdogAction([string]$InstallDir) {
     $exe = Join-Path $InstallDir 'ThrottleStop.exe'
     $cmd = "if (-not (Get-Process ThrottleStop -ErrorAction SilentlyContinue)) { Start-Process -FilePath '$exe' -WorkingDirectory '$InstallDir' }"
-    $action   = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$cmd`""
+    [pscustomobject]@{
+        Execute  = 'conhost.exe'
+        Argument = "--headless powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"$cmd`""
+    }
+}
+
+# Logon trigger + 5-minute watchdog that starts ThrottleStop only when it is not running.
+function Register-ThrottleStopTask([string]$InstallDir, [string]$TaskName) {
+    $a        = Get-WatchdogAction $InstallDir
+    $action   = New-ScheduledTaskAction -Execute $a.Execute -Argument $a.Argument
     $user     = "$env:USERDOMAIN\$env:USERNAME"
     $logon    = New-ScheduledTaskTrigger -AtLogOn -User $user
     $repeat   = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)

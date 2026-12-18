@@ -14,6 +14,23 @@ Describe 'FIVR / V-F encoding (docs/CONFIGURATION.md)' {
     }
 }
 
+Describe 'Get-WatchdogAction' {
+    BeforeAll { . (Join-Path $PSScriptRoot 'Setup.ps1') }
+    It 'runs PowerShell inside a headless console so no window flashes' {
+        $a = Get-WatchdogAction 'C:\TS'
+        Assert-Equal $a.Execute 'conhost.exe' 'Execute'
+        if ($a.Argument -notlike '--headless powershell.exe *') { throw "Argument must start with --headless powershell.exe: $($a.Argument)" }
+    }
+    It 'starts only our own ThrottleStop path, and only when it is not running' {
+        $a = Get-WatchdogAction 'C:\TS'
+        if ($a.Argument -notlike "*Start-Process -FilePath 'C:\TS\ThrottleStop.exe' -WorkingDirectory 'C:\TS'*") { throw "wrong path: $($a.Argument)" }
+        if ($a.Argument -notlike '*if (-not (Get-Process ThrottleStop*') { throw 'missing not-running guard' }
+    }
+    It 'keeps the exe path readable by Resolve-InstallDir' {
+        Assert-Equal (Get-ExeFromTaskArguments (Get-WatchdogAction 'C:\TS').Argument) 'C:\TS\ThrottleStop.exe' 'exe from args'
+    }
+}
+
 Describe 'Get-Defaults' {
     BeforeAll { . (Join-Path $PSScriptRoot 'Setup.ps1') }
     It 'returns the install dir and task name from config/defaults.json' {
