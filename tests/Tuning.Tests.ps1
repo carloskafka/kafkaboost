@@ -31,6 +31,24 @@ Describe 'Get-WatchdogAction' {
     }
 }
 
+Describe 'Test-WatchdogAlive' {
+    BeforeAll { . (Join-Path $PSScriptRoot 'Setup.ps1'); $script:now = [datetime]'2026-12-19 20:00' }
+    It 'is alive when a run is scheduled' {
+        Assert-Equal (Test-WatchdogAlive 'Ready' $null $now.AddMinutes(4) $now) $true 'next run soon'
+    }
+    It 'is alive after a recent run with no next run time (logon-trigger repetition)' {
+        Assert-Equal (Test-WatchdogAlive 'Ready' $now.AddMinutes(-4) $null $now) $true 'recent run'
+        Assert-Equal (Test-WatchdogAlive 'Running' $now.AddMinutes(-1) $null $now) $true 'running now'
+    }
+    It 'is stalled when the last run is old and nothing is scheduled' {
+        Assert-Equal (Test-WatchdogAlive 'Ready' $now.AddHours(-25) $null $now) $false 'stalled since yesterday'
+        Assert-Equal (Test-WatchdogAlive 'Ready' $null $null $now) $false 'never ran'
+    }
+    It 'is stalled when the task is disabled, whatever the times say' {
+        Assert-Equal (Test-WatchdogAlive 'Disabled' $now.AddMinutes(-1) $now.AddMinutes(4) $now) $false 'disabled'
+    }
+}
+
 Describe 'Get-Defaults' {
     BeforeAll { . (Join-Path $PSScriptRoot 'Setup.ps1') }
     It 'returns the install dir and task name from config/defaults.json' {

@@ -81,6 +81,7 @@
   "check.running.no": "Not running, so the tuning is not applied right now.",
   "check.task.ok": "Starts at logon and a 5-minute watchdog keeps it running.",
   "check.task.no": "The autostart task is missing.",
+  "check.task.stalled": "The task exists but its 5-minute watchdog is not running (it has not run recently and nothing is scheduled).",
   "check.vbs.ok": "Off, so voltage changes can be applied.",
   "check.vbs.no": "VBS/hypervisor is back ON (a Windows update can do this). Voltage changes are locked while it is on.",
   "check.windows.ok": "Unchanged (build {build}, applied {applied}).",
