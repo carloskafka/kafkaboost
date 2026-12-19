@@ -94,6 +94,15 @@ function Get-TelemetrySnapshot([scriptblock]$Reader = { Get-LiveTelemetry }) {
     [pscustomobject]@{ available = $has; live = $(if ($has) { $live } else { $null }); takenAt = (Get-Date).ToString('s') }
 }
 
+# The watchdog repeats every 5 minutes: it is alive when the task is enabled and it ran in the last 15 minutes or has a
+# run scheduled. A logon-trigger repetition reports no next run time, so a recent last run is enough on its own.
+function Test-WatchdogAlive([string]$State, $LastRun, $NextRun, [datetime]$Now) {
+    if ($State -eq 'Disabled') { return $false }
+    if ($NextRun -is [datetime] -and $NextRun -gt $Now.AddMinutes(-1)) { return $true }
+    if ($LastRun -is [datetime] -and $LastRun -le $Now -and $LastRun -gt $Now.AddMinutes(-15)) { return $true }
+    return $false
+}
+
 # ---------------------------------------------------------------- the report
 
 function Get-HealthReport([string]$InstallDir, [string]$SettingsFile, [string]$TaskName) {
@@ -120,8 +129,12 @@ function Get-HealthReport([string]$InstallDir, [string]$SettingsFile, [string]$T
     else { & $add 'running' 'ThrottleStop is running' $false 'warn' 'Not running, so the tuning is not applied right now.' 'start' 'check.running.no' @{} }
 
     $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-    if ($task) { & $add 'task' 'Always-on startup' $true 'fail' 'Starts at logon and a 5-minute watchdog keeps it running.' 'task' 'check.task.ok' @{} }
-    else { & $add 'task' 'Always-on startup' $false 'fail' 'The autostart task is missing.' 'task' 'check.task.no' @{} }
+    if (-not $task) { & $add 'task' 'Always-on startup' $false 'fail' 'The autostart task is missing.' 'task' 'check.task.no' @{} }
+    else {
+        $ti = $task | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue
+        if (Test-WatchdogAlive ([string]$task.State) $ti.LastRunTime $ti.NextRunTime (Get-Date)) { & $add 'task' 'Always-on startup' $true 'fail' 'Starts at logon and a 5-minute watchdog keeps it running.' 'task' 'check.task.ok' @{} }
+        else { & $add 'task' 'Always-on startup' $false 'fail' 'The task exists but its 5-minute watchdog is not running (it has not run recently and nothing is scheduled).' 'task' 'check.task.stalled' @{} }
+    }
 
     $hv = [bool](Get-CimInstance Win32_ComputerSystem).HypervisorPresent
     if ($hv) { & $add 'vbs' 'Virtualization-based security off' $false 'fail' 'VBS/hypervisor is back ON (a Windows update can do this). Voltage changes are locked while it is on.' 'vbs' 'check.vbs.no' @{} }

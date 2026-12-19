@@ -225,6 +225,8 @@ function Get-WatchdogAction([string]$InstallDir) {
 }
 
 # Logon trigger + 5-minute watchdog that starts ThrottleStop only when it is not running.
+# The repetition of a logon trigger only begins at the next logon, and registering the task again resets it, so a
+# second trigger starts the same 5-minute repetition one minute from now: the watchdog runs without a sign-out.
 function Register-ThrottleStopTask([string]$InstallDir, [string]$TaskName) {
     $a        = Get-WatchdogAction $InstallDir
     $action   = New-ScheduledTaskAction -Execute $a.Execute -Argument $a.Argument
@@ -235,7 +237,7 @@ function Register-ThrottleStopTask([string]$InstallDir, [string]$TaskName) {
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
                   -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1)
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $logon -Settings $settings -Principal $principal -Force | Out-Null
+    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($logon, $repeat) -Settings $settings -Principal $principal -Force | Out-Null
     return $user
 }
 
