@@ -77,6 +77,7 @@
   "check.settings.ok": "Undervolt, boost caps and power limits are in the INI.",
   "check.settings.missingIni": "ThrottleStop.ini was not found. Run the CPU thermal tuning setup first.",
   "check.settings.drift": "Changed or missing: {keys}",
+  "check.settings.custom": "Your own values differ from the tested ones and are kept: {keys}",
   "check.running.ok": "PID {pid}",
   "check.running.no": "Not running, so the tuning is not applied right now.",
   "check.task.ok": "Starts at logon and a 5-minute watchdog keeps it running.",
