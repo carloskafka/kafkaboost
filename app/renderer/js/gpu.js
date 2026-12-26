@@ -38,6 +38,37 @@
     $('gpuRollback').disabled = !m.rollbackEnabled;
     $('gpuStartup').checked = m.startupOn;
     $('gpuStartup').disabled = !m.startupEnabled;
+    // where the person is: ready once Afterburner is there, then preview, then apply
+    const done = [!!(data && data.installed), previewed, !!(data && data.profile === 'target')];
+    const now = done.indexOf(false);
+    [...$('gpuSteps').children].forEach((li, i) => { li.className = done[i] ? 'ok' : (i === now ? 'active' : ''); });
+    $('gpuApplyHint').textContent = m.applyEnabled || busy ? '' : t(previewed ? 'gpu.hint.tick' : 'gpu.hint.preview');
+  }
+
+  // current curve (dashed) against the new one, from the preview's own points
+  function renderChart(points) {
+    const svg = $('gpuChart'); svg.textContent = '';
+    const pts = points.map((p) => ({ mv: p.mv, next: p.newMHz, now: p.newMHz - p.newOffsetMHz + p.currentOffsetMHz }));
+    if (pts.length < 2) return;
+    const all = pts.flatMap((p) => [p.next, p.now]);
+    const min = Math.min(...all), max = Math.max(...all), span = max - min || 1;
+    const x = (i) => 30 + i * 740 / (pts.length - 1);
+    const y = (mhz) => 170 - (mhz - min) * 140 / span;
+    const add = (tag, cls, attrs, text) => {
+      const e = document.createElementNS('http://www.w3.org/2000/svg', tag); e.setAttribute('class', cls);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+      if (text) e.textContent = text;
+      svg.appendChild(e); return e;
+    };
+    add('polyline', 'curve-now', { points: pts.map((p, i) => `${x(i)},${y(p.now)}`).join(' ') });
+    add('polyline', 'curve-new', { points: pts.map((p, i) => `${x(i)},${y(p.next)}`).join(' ') });
+    pts.forEach((p, i) => {
+      add('circle', 'curve-dot', { cx: x(i), cy: y(p.next), r: 4 });
+      if (!i || Math.round(p.next) !== Math.round(pts[i - 1].next)) add('text', 'curve-label', { x: x(i), y: y(p.next) - 10, 'text-anchor': 'middle' }, `${Math.round(p.next)} MHz`);
+      add('text', 'curve-axis', { x: x(i), y: 200, 'text-anchor': 'middle' }, `${Math.round(p.mv)} mV`);
+    });
+    add('text', 'curve-axis', { x: 30, y: 217 }, t('gpu.chart.legend'));
+    svg.setAttribute('aria-label', t('gpu.chart.legend'));
   }
 
   function show(res) {
@@ -45,7 +76,7 @@
     if (args.version === null) args.version = t('gpu.value.missing');
     const lines = [KB.message({ ...res, args }) || t('common.failed'), ...L.extraLines(res).map((l) => t(l.key, l.vars))];
     KB.showResult($('gpuResult'), res.ok ? 'ok' : 'fail', lines.join(' '));
-    $('gpuResult').scrollIntoView({ block: 'nearest' });   // the buttons sit below the result box
+    $('gpuResult').scrollIntoView({ block: 'center' });    // the buttons sit below the result box
   }
 
   async function load() {
@@ -89,6 +120,7 @@
       [t('gpu.preview.offset'), `${Math.round(p.offsetAtTargetMHz)} MHz`],
       [t('gpu.preview.slot'), t(`gpu.preview.slot.${slot}`)]
     ]);
+    renderChart(p.points);
     kvTable($('gpuPoints'), p.points.map((x) => [`${Math.round(x.mv)} mV`,
       t('gpu.preview.point', { current: Math.round(x.currentOffsetMHz), next: Math.round(x.newOffsetMHz), result: Math.round(x.newMHz) })]));
   }

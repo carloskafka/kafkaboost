@@ -653,6 +653,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('apply stays off before the preview', await dis('gpuApply'));
     await click('#gpuPreview'); await sleep(900);
     check('the preview shows the target and the offsets per point', (await q('#gpuSummary')).includes('1950 MHz at 800 mV') && (await ccount('#gpuPoints tr')) === 5, await q('#gpuSummary'));
+    check('the preview draws both curves and marks step 3', (await ccount('#gpuChart polyline')) === 2 && (await ccount('#gpuChart circle')) === 5 && (await js(win, "document.querySelector('#gpuSteps li.active').textContent")).startsWith('3'));
     check('with the preview and the ticked box apply is on', !(await dis('gpuApply')));
     await click('#gpuApply'); await sleep(300); await answer(true);
     check('apply asks a second time', (await dialog()) === 'Confirm again', await dialog());
