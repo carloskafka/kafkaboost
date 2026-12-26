@@ -11,8 +11,20 @@
   function summaryRows(res) {
     const host = $('sessSummary'); host.textContent = '';
     const s = res && res.summary; if (!s) { host.hidden = true; return; }
+    // four numbers first; everything else is one click away
+    const w = L.wheaKey(res.whea);
+    const big = document.createElement('div'); big.className = 'shl-row';
+    const peak = (x, unit) => { const f = L.formatStat(x, unit); return f ? f : null; };
+    const num = (label, value) => { const d = document.createElement('div'); d.className = 'shl'; const a = document.createElement('span'); a.className = 'muted'; a.textContent = t(label); const b = document.createElement('b'); b.textContent = value; d.append(a, b); big.append(d); };
+    num('sess.big.temp', (peak(s.tempC, '°C') || {}).peak || '–');
+    num('sess.big.power', (peak(s.powerW, 'W') || {}).avg || '–');
+    num('sess.big.pclock', (peak(s.pClockMHz, 'MHz') || {}).peak || '–');
+    num('sess.big.whea', res.whea && Number.isFinite(res.whea.count) ? String(res.whea.count) : '–');
+    const more = document.createElement('details');
+    const sum = document.createElement('summary'); sum.textContent = t('sess.details'); more.append(sum);
     const stat = (x, unit) => { const f = L.formatStat(x, unit); return f ? t('dashboard.session.peakAvg', f) : '–'; };
-    host.append(
+    host.append(big, more);
+    more.append(
       row(t('dashboard.session.duration'), L.formatDuration(s.durationSec)),
       row(t('dashboard.session.temp'), stat(s.tempC, '°C')),
       row(t('dashboard.session.power'), stat(s.powerW, 'W')),
@@ -22,18 +34,18 @@
     // standby and free memory during the session (sessions recorded before this existed have no `memory` part: no rows)
     if (s.memory) {
       const range = (x) => { const f = L.formatRange(x); return f ? t('dashboard.session.range', f) : '–'; };
-      host.append(row(t('dashboard.session.free'), range(s.memory.freeBytes)), row(t('dashboard.session.standby'), range(s.memory.standbyBytes)));
+      more.append(row(t('dashboard.session.free'), range(s.memory.freeBytes)), row(t('dashboard.session.standby'), range(s.memory.standbyBytes)));
     }
-    const w = L.wheaKey(res.whea);
-    host.append(row('WHEA', t(w.key, w.args)));
-    const note = document.createElement('p'); note.className = 'muted'; note.textContent = t('dashboard.session.noFlags'); host.append(note);
-    if (s.memory) { const mnote = document.createElement('p'); mnote.className = 'muted'; mnote.textContent = t('dashboard.session.memNote'); host.append(mnote); }
+    more.append(row('WHEA', t(w.key, w.args)));
+    const note = document.createElement('p'); note.className = 'muted'; note.textContent = t('dashboard.session.noFlags'); more.append(note);
+    if (s.memory) { const mnote = document.createElement('p'); mnote.className = 'muted'; mnote.textContent = t('dashboard.session.memNote'); more.append(mnote); }
+    if (res.whea && res.whea.has19) more.open = true;       // WHEA 19 matters: never leave it folded
     host.hidden = false;
   }
 
   function render() {
     const on = KB.featureOn('insights');
-    $('sessCard').hidden = !on; if (!on) return;
+    $('sessCard').hidden = !on; $('sessTools').hidden = !on; if (!on) return;
     const v = L.view(st);
     $('sessStart').hidden = v === 'running'; $('sessStop').hidden = v !== 'running';
     $('sessLive').hidden = v !== 'running';
