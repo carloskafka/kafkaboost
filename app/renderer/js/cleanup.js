@@ -22,7 +22,14 @@
 
   function render() {
     const host = $('cleanList'); host.textContent = '';
-    targets.forEach((x) => {
+    // biggest first; what cannot be undone has its own block
+    const group = (title, cls) => {
+      const box = document.createElement('section'); box.className = 'card clean-group' + cls;
+      const h = document.createElement('h2'); h.className = 'h2'; h.textContent = t(title); box.append(h);
+      return box;
+    };
+    const safe = group('cleanup.safe', ''), danger = group('cleanup.danger', ' risky');
+    [...targets].sort((a, b) => b.bytes - a.bytes).forEach((x) => {
       const row = document.createElement('label'); row.className = 'clean-row' + (x.danger ? ' danger' : ''); row.dataset.id = x.id;
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = checked.has(x.id); cb.disabled = busy || stale;
       cb.addEventListener('change', () => { if (cb.checked) checked.add(x.id); else checked.delete(x.id); updateTotals(); });
@@ -32,8 +39,9 @@
       text.append(name, hint);
       if (x.danger) { const w = document.createElement('span'); w.className = 'chip risk-risky'; w.textContent = t('cleanup.permanent'); text.append(w); }
       const size = document.createElement('span'); size.className = 'clean-size'; size.textContent = fmt(x.bytes) + ' · ' + t('cleanup.files', { count: x.files });
-      row.append(cb, text, size); host.appendChild(row);
+      row.append(cb, text, size); (x.danger ? danger : safe).appendChild(row);
     });
+    [safe, danger].forEach((box) => { if (box.childElementCount > 1) host.appendChild(box); });
     updateTotals(); renderLast();
   }
 

@@ -432,3 +432,13 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 #sessSummary > details > summary { cursor: pointer; color: var(--muted); margin-top: 8px; }
 .sess-note { margin: 10px 0 0; font-size: 12.5px; }
 #sessTools[hidden] { display: none; }
+
+/* ---- Cleanup ---- */
+.clean-total { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 18px; }
+.clean-total .muted { margin: 0; }
+.clean-big { font-size: 22px; font-weight: 700; }
+.clean-groups { display: flex; flex-direction: column; gap: 12px; }
+.clean-group { padding: 14px 18px; }
+.clean-group .h2 { margin-bottom: 4px; }
+.clean-group.risky { border-color: rgba(255,107,129,.4); }
+.clean-group .clean-row { padding: 9px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }

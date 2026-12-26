@@ -428,6 +428,8 @@
   "tweaks.recommendedBody": "Isto aplica {count} ajustes seguros e recomendados:",
   "tweaks.recommendedNote": "Cada um pode ser desligado depois e os valores anteriores são restaurados. Ajustes avançados e arriscados nunca entram aqui.",
   "tweaks.recommendedNone": "Todos os ajustes seguros recomendados já estão ligados.",
+  "cleanup.safe": "Pode apagar",
+  "cleanup.danger": "Não dá para desfazer",
   "cleanup.kicker": "Limpeza",
   "cleanup.title": "Liberar espaço em disco",
   "cleanup.intro": "Meça primeiro e apague só o que você marcar. Só arquivos temporários e de cache são tocados, nunca seus documentos.",

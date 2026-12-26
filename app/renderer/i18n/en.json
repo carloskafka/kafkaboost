@@ -428,6 +428,8 @@
   "tweaks.recommendedBody": "This applies {count} safe, recommended tweaks:",
   "tweaks.recommendedNote": "Each one can be turned off again, and the previous values are restored. Risky and advanced tweaks are never part of this.",
   "tweaks.recommendedNone": "All safe recommended tweaks are already on.",
+  "cleanup.safe": "Safe to delete",
+  "cleanup.danger": "Cannot be undone",
   "cleanup.kicker": "Cleanup",
   "cleanup.title": "Free disk space",
   "cleanup.intro": "Measure first, then delete only what you tick. Only temporary and cache files are touched, never your documents.",
