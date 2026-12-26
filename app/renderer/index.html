@@ -372,32 +372,36 @@
         </details>
       </section>
       <section id="setup" class="view" hidden>
-        <header class="hero">
+        <div class="page-head">
           <div>
             <h1 data-i18n="setup.title">Setup backup and restore</h1>
             <p class="muted" data-i18n="setup.intro"></p>
           </div>
-        </header>
-        <div class="card">
-          <h2 class="h2" data-i18n="setup.save.title"></h2>
-          <p class="muted" data-i18n="setup.save.desc"></p>
-          <div id="setupResult" class="result" hidden></div>
-          <div class="actions left"><button id="setupExport" class="btn primary" type="button" data-i18n="setup.save.button"></button></div>
         </div>
-        <div class="card">
-          <h2 class="h2" data-i18n="setup.restore.title"></h2>
-          <p class="muted" data-i18n="setup.restore.desc"></p>
-          <div class="actions left">
-            <button id="setupOpen" class="btn" type="button" data-i18n="setup.restore.open"></button>
+        <div class="card setup-save">
+          <div class="row-text"><h2 class="h2" data-i18n="setup.save.title"></h2><p class="muted" data-i18n="setup.save.desc"></p></div>
+          <button id="setupExport" class="btn" type="button" data-i18n="setup.save.button"></button>
+        </div>
+        <ol id="setupSteps" class="stepper">
+          <li data-i18n="setup.step.open"></li><li data-i18n="setup.step.choose"></li><li data-i18n="setup.step.apply"></li>
+        </ol>
+        <div class="card setup-save">
+          <div class="row-text"><h2 class="h2" data-i18n="setup.restore.title"></h2><p class="muted" data-i18n="setup.restore.desc"></p></div>
+          <div class="actions">
             <button id="setupContinue" class="btn" type="button" data-i18n="setup.restore.continue" hidden></button>
+            <button id="setupOpen" class="btn" type="button" data-i18n="setup.restore.open"></button>
           </div>
-          <div id="setupPreview" hidden>
-            <table class="kv" id="setupRows"></table>
-            <label class="check"><input type="checkbox" id="setupActivate"><span data-i18n="setup.restore.activate"></span></label>
-          </div>
-          <div class="actions left">
-            <button id="setupApply" class="btn primary" type="button" data-i18n="setup.restore.apply" disabled></button>
+        </div>
+        <div id="setupResult" class="result" hidden></div>
+        <div id="setupPreview" class="card" hidden>
+          <h2 id="setupCount" class="h2"></h2>
+          <div id="setupRows"></div>
+        </div>
+        <div class="card setup-bar">
+          <label id="setupActivateRow" class="check" hidden><input type="checkbox" id="setupActivate"><span data-i18n="setup.restore.activate"></span></label>
+          <div class="actions">
             <button id="setupUndo" class="btn" type="button" data-i18n="setup.restore.undo"></button>
+            <button id="setupApply" class="btn primary" type="button" data-i18n="setup.restore.apply" disabled></button>
           </div>
         </div>
       </section>
