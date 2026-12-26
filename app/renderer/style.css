@@ -427,3 +427,8 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 
 #sensors .page-head { flex-direction: column; }
 #sensors .page-head p { margin: 4px 0 0; }
+
+/* ---- Play sessions ---- */
+#sessSummary > details > summary { cursor: pointer; color: var(--muted); margin-top: 8px; }
+.sess-note { margin: 10px 0 0; font-size: 12.5px; }
+#sessTools[hidden] { display: none; }
