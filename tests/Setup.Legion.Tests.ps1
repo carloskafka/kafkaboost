@@ -4,6 +4,8 @@ Describe 'Legion preset in the setup file' {
         . (Join-Path $PSScriptRoot 'Setup.ps1')
         . (Join-Path $root 'scripts\lib\SetupFile.ps1')
         . (Join-Path $root 'scripts\lib\Legion.ps1')
+        . (Join-Path $root 'scripts\lib\SetupTs.ps1')
+        . (Join-Path $root 'scripts\lib\SetupRun.ps1')
 
         function New-Limit($v, $min, $max, $steps = @()) { @{ Value = $v; Min = $min; Max = $max; Step = 1; Steps = $steps; DefaultValue = $v } }
         function New-Godmode([int]$pl1 = 65, $fan = @(1, 2, 3, 4, 5, 6, 7, 9, 9, 10)) {
@@ -14,6 +16,7 @@ Describe 'Legion preset in the setup file' {
         }
         function Enter-Sandbox {
             $script:dir = New-Sandbox
+            $script:TsDir = Join-Path $script:dir 'nothing'
             $script:LegionFile = Join-Path $script:dir 'godmode.json'
             $script:SetupDataDir = Join-Path $script:dir 'data'
             $script:SetupLock = { $true }
@@ -156,7 +159,7 @@ Describe 'Legion preset in the setup file' {
         Edit-Godmode { param($j) $j.Presets.aaaa.FanTable.FSS7 = 8 }
         $hash = (Get-FileHash $script:LegionFile).Hash
         $r = Get-SetupPreview $script:file
-        $fan = $r.data.rows | Where-Object { $_.key -eq 'fan' }
+        $fan = $r.data.items[0].rows | Where-Object { $_.key -eq 'fan' }
         Assert-Equal $fan.current '1 2 3 4 5 6 7 8 9 10' 'current fan'
         Assert-Equal $fan.new '1 2 3 4 5 6 7 9 9 10' 'new fan'
         Assert-Equal (Get-FileHash $script:LegionFile).Hash $hash 'unchanged'
