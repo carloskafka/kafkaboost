@@ -380,6 +380,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await js(win, "document.querySelectorAll('#rammapActions .rammap-row .btn')[4].click()"); await sleep(500);
   check('running an advanced action asks first, and says it promises no gain', (await js(win, "document.getElementById('confirmDlg').open")) && (await q('#cfBody')).includes('does not promise a performance gain'), await q('#cfBody'));
   await click('#cfOk'); await sleep(1800);
+  check('the last run is summarised above the actions and the history starts folded', await visible('rammapLast') && (await js(win, "document.getElementById('rammapHistoryCard').open")) === false, await q('#rammapLast'));
   check('the result shows what the counters did, and the history records the run', (await q('#rammapResult')).includes('standby -13.6 GB') && await visible('rammapHistoryCard') && (await q('#rammapTotals')).includes('1 run'), await q('#rammapResult'));
   // Auto clean card (opt-in; lives next to the consent box)
   check('M2-14 the auto clean card shows once RAMMap is installed', await visible('rammapAutoCard'));

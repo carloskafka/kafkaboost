@@ -397,3 +397,16 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 
 #cs2 .card details > summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
 #cs2 .page-head .tweaks-tools { flex: none; }
+
+/* ---- Memory and RAMMap ---- */
+#memCards { margin: 0 0 14px; }
+#memory details > summary, .rm-honest > summary, #rammapHistoryCard > summary { cursor: pointer; color: var(--muted); margin-top: 8px; }
+.mem-clean { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 18px; }
+#rammapMem tbody, #rammapMem { display: flex; flex-wrap: wrap; gap: 10px 34px; }
+#rammapMem tr { display: flex; flex-direction: column; }
+#rammapMem td { padding: 0; }
+#rammapMem td:first-child { color: var(--muted); font-size: 12.5px; }
+#rammapMem td:last-child { font-size: 20px; font-weight: 700; }
+#rammapLast { margin-top: 10px; }
+#rammapActions .clean-row { padding: 8px 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; cursor: default; }
+#rammapActions .grow { flex: 1; }

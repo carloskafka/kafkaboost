@@ -66,6 +66,11 @@
       row.append(txt, risk, btn); host.appendChild(row);
     });
 
+    // what the last run did, above the actions
+    const last = history.length ? L.historyRow(history[0]) : null;
+    $('rammapLast').hidden = !last;
+    if (last) $('rammapLast').textContent = t('rammap.last', { action: t(`rammap.action.${last.action}.title`), standby: last.standby, available: last.available, modified: last.modified });
+
     const hist = L.totals(history);
     $('rammapHistoryCard').hidden = !history.length;
     $('rammapTotals').textContent = history.length ? t('rammap.history.totals', { runs: hist.runs, released: L.formatBytes(hist.releasedStandbyBytes), measured: hist.measured }) : '';
