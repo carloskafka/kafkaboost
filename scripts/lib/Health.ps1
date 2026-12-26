@@ -172,7 +172,7 @@ function Get-HealthReport([string]$InstallDir, [string]$SettingsFile, [string]$T
     }
 
     $live = Get-LiveTelemetry
-    $cap = Get-TurboCapMHz $settings
+    $cap = Get-TurboCapMHz $settings -Highest
     # with the user's own turbo ratios, "above the cap" means above their highest one
     if ($split -and @($split.custom | Where-Object { $_.key -like 'OneAD_*' }).Count) { $cap = Get-TurboCapMHz $iniLines -Highest }
     if ($live -and $live.pClockMaxMHz -and $cap) {

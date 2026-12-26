@@ -188,10 +188,10 @@ Describe 'Fix keeps custom values' {
 
 Describe 'Config template' {
     BeforeAll { . (Join-Path $PSScriptRoot 'Setup.ps1') }
-    It 'keeps the tested values in config/ThrottleStop.settings.ini' {
+    It 'keeps the shipped values in config/ThrottleStop.settings.ini' {
         $cfg = Get-Content (Join-Path $PSScriptRoot '..\config\ThrottleStop.settings.ini')
         foreach ($l in 'FIVRVoltage00=0xF3400000', 'FIVRVoltage20=0xF3400000', 'FIVRVoltage50=0xF4800000', 'VFPoint110=0x0CC00000',
-                       'OneAD_EAX0=0x2F2F2F2F', 'OneAD_EDX0=0x2F2F2F2F', 'Six50_EAX0=0x00000024',
+                       'OneAD_EAX0=0x34343636', 'OneAD_EDX0=0x34343434', 'Six50_EAX0=0x00000024',
                        'PowerLimitEAX0=0x00DF8208', 'PowerLimitEDX0=0x004282A8') {
             if ($cfg -notcontains $l) { throw "missing $l" }
         }
