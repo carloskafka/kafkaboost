@@ -190,7 +190,7 @@ function Remove-BcdElement([string]$Element) {
 
 # Merges key=value lines of $SettingsFile into ThrottleStop.ini. Stops ONLY the ThrottleStop whose path is $Exe
 # (SaveOnExit=2 would overwrite the edit on a clean exit). Returns the number of keys written.
-function Merge-ThrottleStopSettings([string]$InstallDir, [string]$SettingsFile) {
+function Merge-ThrottleStopSettings([string]$InstallDir, [string]$SettingsFile, [string[]]$SkipKeys = @()) {
     $exe = Join-Path $InstallDir 'ThrottleStop.exe'
     $running = Get-Process ThrottleStop -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
     if ($running) { $running | Stop-Process -Force; Start-Sleep -Seconds 2 }
@@ -204,6 +204,7 @@ function Merge-ThrottleStopSettings([string]$InstallDir, [string]$SettingsFile) 
     foreach ($l in Get-Content -LiteralPath $SettingsFile) {
         if ($l -notmatch '^\s*([A-Za-z0-9_]+)=(.*)$') { continue }
         $k = $Matches[1]; $new = "$k=$($Matches[2])"; $idx = -1
+        if ($SkipKeys -contains $k) { continue }
         for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -like "$k=*") { $idx = $i; break } }
         if ($idx -ge 0) { $lines[$idx] = $new } else { $lines.Add($new) }
         $count++

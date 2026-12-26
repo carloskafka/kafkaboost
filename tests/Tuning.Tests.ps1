@@ -144,6 +144,24 @@ Describe 'Health check helpers' {
         Assert-Equal (Get-TurboCapMHz @('OneAD_EAX0=0x34343636', 'OneAD_EDX0=0x31313232')) 4900 'stock groups -> lowest is 49x'
         if ($null -ne (Get-TurboCapMHz @('A=1'))) { throw 'no turbo keys should give $null' }
     }
+    It 'Split-IniDrift keeps the user''s own tuning values while the undervolt is still in place' {
+        $ini = @('FIVRVoltage00=0xF3400000', 'FIVRVoltage20=0xF5C00000', 'OneAD_EAX0=0x34343636', 'SaveOnExit=1')
+        $drift = Compare-IniSettings $ini @('FIVRVoltage20=0xF3400000', 'OneAD_EAX0=0x2F2F2F2F', 'SaveOnExit=2', 'PowerLimitEAX0=0x00DF8208')
+        $s = Split-IniDrift $drift $ini
+        Assert-Equal (($s.custom | ForEach-Object { $_.key }) -join ',') 'FIVRVoltage20,OneAD_EAX0' 'custom'
+        Assert-Equal (($s.broken | ForEach-Object { $_.key }) -join ',') 'SaveOnExit,PowerLimitEAX0' 'broken: not a tuning value, or missing'
+    }
+    It 'Split-IniDrift treats a zeroed or missing core undervolt as a lost tuning' {
+        foreach ($core in @('FIVRVoltage00=0x00000000', 'X=1')) {
+            $ini = @($core, 'OneAD_EAX0=0x34343636')
+            $s = Split-IniDrift (Compare-IniSettings $ini @('OneAD_EAX0=0x2F2F2F2F')) $ini
+            Assert-Equal $s.custom.Count 0 "custom with $core"
+            Assert-Equal $s.broken.Count 1 "broken with $core"
+        }
+    }
+    It 'Get-TurboCapMHz -Highest reads the highest P-core ratio (custom caps differ per group)' {
+        Assert-Equal (Get-TurboCapMHz @('OneAD_EAX0=0x34343636', 'OneAD_EDX0=0x34343434') -Highest) 5400 '54x'
+    }
     It 'Get-Verdict: fail beats warn beats ok, and info never counts' {
         $ok   = [pscustomobject]@{ ok = $true;  severity = 'fail' }
         $warn = [pscustomobject]@{ ok = $false; severity = 'warn' }
@@ -152,6 +170,19 @@ Describe 'Health check helpers' {
         Assert-Equal (Get-Verdict @($ok, $info)) 'ok' 'info only'
         Assert-Equal (Get-Verdict @($ok, $warn, $info)) 'warn' 'warn'
         Assert-Equal (Get-Verdict @($ok, $warn, $fail)) 'fail' 'fail'
+    }
+}
+
+Describe 'Fix keeps custom values' {
+    BeforeAll { . (Join-Path $PSScriptRoot 'Setup.ps1') }
+    It 'Merge-ThrottleStopSettings -SkipKeys leaves those keys as they are' {
+        $dir = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()); New-Item -ItemType Directory $dir | Out-Null
+        try {
+            Set-Content (Join-Path $dir 'ThrottleStop.ini') @('[ThrottleStop]', 'A=9', 'B=9')
+            Set-Content (Join-Path $dir 'want.ini') @('A=1', 'B=2')
+            Assert-Equal (Merge-ThrottleStopSettings $dir (Join-Path $dir 'want.ini') -SkipKeys @('A')) 1 'keys written'
+            Assert-Equal ((Get-Content (Join-Path $dir 'ThrottleStop.ini')) -join ',') '[ThrottleStop],A=9,B=2' 'ini'
+        } finally { Remove-Item $dir -Recurse -Force }
     }
 }
 

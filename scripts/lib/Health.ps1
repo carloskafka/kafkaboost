@@ -19,7 +19,7 @@ function Compare-IniSettings([string[]]$IniLines, [string[]]$SettingsLines) {
 }
 
 # Lowest P-core turbo ratio in the template (OneAD_EAX0 / OneAD_EDX0 hold 4 ratio bytes each) in MHz, or $null.
-function Get-TurboCapMHz([string[]]$SettingsLines) {
+function Get-TurboCapMHz([string[]]$SettingsLines, [switch]$Highest) {
     $vals = @()
     foreach ($key in 'OneAD_EAX0', 'OneAD_EDX0') {
         $line = $SettingsLines | Where-Object { $_ -like "$key=*" } | Select-Object -First 1
@@ -28,7 +28,22 @@ function Get-TurboCapMHz([string[]]$SettingsLines) {
         foreach ($shift in 0, 8, 16, 24) { $vals += (($n -shr $shift) -band 0xFF) }
     }
     if (-not $vals) { return $null }
-    return (($vals | Measure-Object -Minimum).Minimum * 100)
+    $m = $vals | Measure-Object -Minimum -Maximum
+    return ($(if ($Highest) { $m.Maximum } else { $m.Minimum }) * 100)
+}
+
+# Splits drift into the user's own tuning (voltages, turbo ratios, current and power limits) and broken settings.
+# A different value counts as "custom" only while the core undervolt is still non-zero: a reset or missing
+# undervolt means the tuning was lost, and then everything is broken and Fix re-applies it.
+function Split-IniDrift($Drift, [string[]]$IniLines) {
+    $core = $IniLines | Where-Object { $_ -like 'FIVRVoltage00=*' } | Select-Object -First 1
+    $tuned = [bool]($core -and $core -notmatch '=0x0+$')
+    $custom = @(); $broken = @()
+    foreach ($d in $Drift) {
+        if ($tuned -and $null -ne $d.actual -and $d.key -match '^(FIVRVoltage\d\d|IccMaxNew\d\d|OneAD_E[AD]X\d|Six50_EAX\d|PowerLimitE[AD]X\d|VFPoint\d+)$') { $custom += $d }
+        else { $broken += $d }
+    }
+    return [pscustomobject]@{ custom = @($custom); broken = @($broken) }
 }
 
 # checks: objects with .ok and .severity ('fail' | 'warn' | 'info'). Verdict: fail > warn > ok. 'info' never changes it.
@@ -107,6 +122,7 @@ function Test-WatchdogAlive([string]$State, $LastRun, $NextRun, [datetime]$Now) 
 
 function Get-HealthReport([string]$InstallDir, [string]$SettingsFile, [string]$TaskName) {
     $checks = [System.Collections.Generic.List[object]]::new()
+    $split = $null; $iniLines = @()
     # code = i18n key of the detail text (check.<id>.<state>), cargs = values for its {placeholders}.
     # name/detail stay as the English fallback for scripts and for languages without a translation.
     $add = { param($id, $name, $ok, $sev, $detail, $fix, $code, $cargs) $checks.Add([pscustomobject]@{ id = $id; name = $name; ok = [bool]$ok; severity = $sev; detail = $detail; fix = $fix; code = $code; args = $cargs }) }
@@ -114,10 +130,15 @@ function Get-HealthReport([string]$InstallDir, [string]$SettingsFile, [string]$T
 
     $ini = Join-Path $InstallDir 'ThrottleStop.ini'
     if (Test-Path -LiteralPath $ini) {
-        $drift = Compare-IniSettings (Get-Content -LiteralPath $ini) $settings
+        $iniLines = @(Get-Content -LiteralPath $ini)
+        $split = Split-IniDrift (Compare-IniSettings $iniLines $settings) $iniLines
+        $drift = @($split.broken)
         if ($drift.Count) {
             $detail = 'Changed or missing: ' + (($drift | ForEach-Object { "$($_.key) (want $($_.expected), found $(if ($null -eq $_.actual) { 'nothing' } else { $_.actual }))" }) -join '; ')
             & $add 'settings' 'Tuning settings' $false 'fail' $detail 'settings' 'check.settings.drift' @{ keys = (($drift | ForEach-Object { $_.key }) -join ', ') }
+        } elseif ($split.custom.Count) {
+            $keys = ($split.custom | ForEach-Object { $_.key }) -join ', '
+            & $add 'settings' 'Tuning settings' $false 'info' "Your own values differ from the tested ones and are kept: $keys" $null 'check.settings.custom' @{ keys = $keys }
         } else {
             & $add 'settings' 'Tuning settings' $true 'fail' 'Undervolt, boost caps and power limits are in the INI.' 'settings' 'check.settings.ok' @{}
         }
@@ -152,6 +173,8 @@ function Get-HealthReport([string]$InstallDir, [string]$SettingsFile, [string]$T
 
     $live = Get-LiveTelemetry
     $cap = Get-TurboCapMHz $settings
+    # with the user's own turbo ratios, "above the cap" means above their highest one
+    if ($split -and @($split.custom | Where-Object { $_.key -like 'OneAD_*' }).Count) { $cap = Get-TurboCapMHz $iniLines -Highest }
     if ($live -and $live.pClockMaxMHz -and $cap) {
         if ($live.pClockMaxMHz -gt ($cap * 1.03)) {
             & $add 'cap' 'Boost cap is active' $false 'warn' "A P-core is at $($live.pClockMaxMHz) MHz, above the $cap MHz cap." 'settings' 'check.cap.no' @{ clock = $live.pClockMaxMHz; cap = $cap }
@@ -183,7 +206,13 @@ function Invoke-Fix([string]$InstallDir, [string]$SettingsFile, [string]$TaskNam
     if ($need -contains 'settings') {
         $ini = Join-Path $InstallDir 'ThrottleStop.ini'
         if (Test-Path -LiteralPath $ini) { $bak = "$ini.bak_$(Get-Date -Format yyyyMMdd_HHmmss)"; Copy-Item -LiteralPath $ini $bak; $log += "backup: $bak" }
-        $n = Merge-ThrottleStopSettings $InstallDir $SettingsFile
+        $keep = @()
+        if (Test-Path -LiteralPath $ini) {
+            $lines = @(Get-Content -LiteralPath $ini)
+            $keep = @((Split-IniDrift (Compare-IniSettings $lines (Get-Content -LiteralPath $SettingsFile)) $lines).custom | ForEach-Object { $_.key })
+        }
+        $n = Merge-ThrottleStopSettings $InstallDir $SettingsFile -SkipKeys $keep
+        if ($keep.Count) { $log += "kept your own values: $($keep -join ', ')" }
         $log += "$n settings re-applied"
     }
     if ($need -contains 'task') { $u = Register-ThrottleStopTask $InstallDir $TaskName; $log += "autostart task registered for $u" }
