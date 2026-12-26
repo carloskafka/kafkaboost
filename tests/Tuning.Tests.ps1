@@ -287,3 +287,23 @@ Describe 'ThrottleStop download helpers (TechPowerUp flow)' {
         } finally { Remove-Item $d -Recurse -Force }
     }
 }
+
+Describe 'Register-AppAutostart' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot 'Setup.ps1')
+        # these shadow the ScheduledTasks cmdlets: no real task is ever created
+        function New-ScheduledTaskAction { 'action' }
+        function New-ScheduledTaskTrigger { [pscustomobject]@{ Delay = $null } }
+        function New-ScheduledTaskSettingsSet { 'settings' }
+        function New-ScheduledTaskPrincipal { 'principal' }
+        function Register-ScheduledTask { param($TaskName, $Action, $Trigger, $Settings, $Principal, [switch]$Force) $script:Trigger = $Trigger }
+    }
+    It 'MVP1-B26 delays the logon trigger only when a delay is given' {
+        Assert-Equal (Get-Command Register-ScheduledTask).CommandType 'Function' 'shadowed'
+        $exe = Join-Path (New-Sandbox) 'ThrottleStop.exe'
+        $null = Register-AppAutostart 'KbTest' $exe '--tray'
+        Assert-Equal ($null -eq $script:Trigger.Delay) $true 'three arguments: trigger unchanged'
+        $null = Register-AppAutostart 'KbTest' $exe '-Profile1' 'PT30S'
+        Assert-Equal $script:Trigger.Delay 'PT30S' 'delay'
+    }
+}

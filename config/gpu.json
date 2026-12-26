@@ -1,0 +1,13 @@
+{
+  "gpuName": "RTX 4090 Laptop",
+  "folder": "MSI Afterburner",
+  "exe": "MSIAfterburner.exe",
+  "profileDir": "Profiles",
+  "profilePattern": "VEN_10DE&DEV_*.cfg",
+  "targetMHz": 1950,
+  "targetMv": 799,
+  "maxMv": 806,
+  "maxOffsetMHz": 150,
+  "taskName": "KafkaBoost_GpuUndervolt",
+  "delay": "PT30S"
+}

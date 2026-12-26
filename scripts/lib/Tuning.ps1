@@ -280,11 +280,12 @@ function Invoke-Rollback([string]$InstallDir, [string]$TaskName, [switch]$Restor
 # ---- app autostart: opens the Electron app hidden in the system tray at logon (elevated, because the app asks for admin rights)
 function Get-AppAutostart([string]$TaskName) { [bool](Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) }
 
-function Register-AppAutostart([string]$TaskName, [string]$AppExe, [string]$AppArgs) {
+function Register-AppAutostart([string]$TaskName, [string]$AppExe, [string]$AppArgs, [string]$Delay) {
     if (-not (Test-Path -LiteralPath $AppExe)) { throw "App executable not found: $AppExe" }
     $user      = "$env:USERDOMAIN\$env:USERNAME"
     $action    = New-ScheduledTaskAction -Execute $AppExe -Argument $AppArgs
     $trigger   = New-ScheduledTaskTrigger -AtLogOn -User $user
+    if ($Delay) { $trigger.Delay = $Delay }
     $settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
                    -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
