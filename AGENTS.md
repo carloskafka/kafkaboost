@@ -7,7 +7,7 @@ The product is called **KafkaBoost**. The GitHub repository is also called `kafk
 
 ## What this repository is
 A guided, reversible ThrottleStop tuning for a Lenovo Legion 83DE (i9-14900HX, RTX 4090 Laptop, Windows 11), the scripts that apply
-and verify it, and an Electron app on top (called **KafkaBoost** in the UI; side menu: **Dashboard** health check, **System analysis**, **Optimizations** = 31-tweak catalog + CPU thermal tuning wizard + GPU undervolt page (off by default; real apply and rollback not verified), **Cleanup**, **Restore**, **Memory** (live Windows memory counters, Windows only; the RAMMap cleanup page sits under Optimizations), **Insights** (play session recorder + boost clock advice, Windows only), **Apps** (install/remove curated apps with winget / Homebrew / Flatpak, apt, dnf, pacman), **Settings**, **Help**; English + pt-BR, light/dark theme, update check with changelog). **Done and verified (2026-10-10):** peak 90 C,
+and verify it, and an Electron app on top (called **KafkaBoost** in the UI; side menu: **Dashboard** health check, **System analysis**, **Optimizations** = 31-tweak catalog + CPU thermal tuning wizard + GPU undervolt page (off by default; real apply and rollback not verified) + Setup backup and restore (not tried on a freshly formatted PC), **Cleanup**, **Restore**, **Memory** (live Windows memory counters, Windows only; the RAMMap cleanup page sits under Optimizations), **Insights** (play session recorder + boost clock advice, Windows only), **Apps** (install/remove curated apps with winget / Homebrew / Flatpak, apt, dnf, pacman), **Settings**, **Help**; English + pt-BR, light/dark theme, update check with changelog). **Done and verified (2026-10-10):** peak 90 C,
 no thermal throttling in a 19-minute CS2 session, game smooth, 0 WHEA errors (`docs/RESULTS.md`).
 
 Live tuning (profile 0, saved in `ThrottleStop.ini`, applied at every logon by the scheduled task `ThrottleStop_Autostart`):
@@ -47,9 +47,9 @@ Root launchers and `install.cmd`; `app/` Electron UI (thin: logic in `scripts/li
 
 ## Commands
 ```powershell
-Invoke-Pester tests                                                   # unit tests (238)
-cd app; node --test "test/*.test.js"                                  # node tests (188)
-powershell -File tools\run-uitest.ps1                                 # UI checks in demo mode (233 + 15)
+Invoke-Pester tests                                                   # unit tests (272)
+cd app; node --test "test/*.test.js"                                  # node tests (195)
+powershell -File tools\run-uitest.ps1                                 # UI checks in demo mode (252 + 15)
 powershell -File scripts\Steps.ps1 -Step health -InstallDir "<dir>"   # read-only verdict + live telemetry (no admin needed)
 powershell -File scripts\Create-Shortcut.ps1                          # shortcut with the app icon
 cd app; npm install; npm start                                        # the app (needs admin for changes)

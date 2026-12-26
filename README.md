@@ -117,6 +117,7 @@ Light and dark theme, English and Brazilian Portuguese.
   ones (Defender real-time protection, core isolation) need two confirmations. No FPS gain is promised: nothing here was
   benchmarked. **CPU thermal tuning** is the ThrottleStop setup: a step-by-step wizard from step 0 (hardware check) to step 6
   (verify).
+- **Setup backup and restore** (Windows, Legion 83DE; *Optimizations > Setup backup and restore*) saves this laptop's setup to one file so you can get it back after reinstalling Windows: the Legion Toolkit preset (limits and fan curve), the ThrottleStop tuning, whether the GPU curve was on, the Windows settings, KafkaBoost's own settings and the list of installed winget apps. **Keep the file off the system drive.** On restore you see current against new values, tick the parts you want, and give each risky step its own consent (closing Legion Toolkit, untested tuning values, turning VBS off, the GPU undervolt, settings that lower security, installing apps). On a fresh PC it offers to get the missing tools; you still have to turn undervolt protection off in the BIOS, open Legion Toolkit's Custom mode once and save a profile in Afterburner. *Undo* puts the previous settings back; installed apps stay. **Not tried on a freshly formatted PC.**
 - **GPU undervolt** (Windows, RTX 4090 Laptop only; *Optimizations > GPU undervolt*) is **off by default**. It writes one fixed curve, 1950 MHz at 800 mV and flat above, into profile 1 of MSI Afterburner (installed with winget only if you agree; it is not bundled). You preview the curve first; applying needs two confirmations and a box saying NVIDIA automatic tuning is off; the profile file is backed up to `%ProgramData%\LegionTuningGpu`. Afterburner is closed only with your consent and may be left closed after a failure. The app sends the apply command but cannot read the live curve back. Starting with Windows is a separate opt-in. *Roll back* restores the whole profile file, so later edits to other Afterburner profile slots are lost. **Roll back before you uninstall KafkaBoost: the startup task stays otherwise.** **Not run on real hardware:** apply, rollback, startup task and winget install (only fakes and demo mode). No FPS or stability gain is claimed.
 - **Cleanup** measures first (temp files, Prefetch, Windows Update downloads, thumbnail cache, Recycle Bin) and deletes only what
   you tick; locked files are skipped, junctions are never followed, and the Recycle Bin (permanent) asks twice.
@@ -128,6 +129,8 @@ Light and dark theme, English and Brazilian Portuguese.
 <img src="docs/assets/hwinfo-consent.png" alt="Dashboard: the live telemetry source card shows the version, source and signer before the download is confirmed (demo data)" width="560">
 
 <img src="docs/assets/health-start-hwinfo.png" alt="Dashboard: no live readings because HWiNFO is installed but not running; the notice offers Start HWiNFO (demo data)" width="560">
+
+<img src="docs/assets/setup.png" alt="Setup backup and restore: the parts of a setup file with current and new values (demo data)" width="560">
 
 <img src="docs/assets/gpu.png" alt="GPU undervolt page: current state and what to know before applying (demo data)" width="560">
 
