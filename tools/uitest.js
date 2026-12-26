@@ -48,6 +48,8 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('the Counter-Strike 2 page is Windows only too', await visible('windowsOnly') && !(await visible('cs2')));
     await js(win, "KB.showView('rammap')"); await sleep(300);
     check('the RAMMap page is Windows only too', await visible('windowsOnly') && !(await visible('rammap')));
+    await js(win, "KB.showView('gpu')"); await sleep(300);
+    check('the GPU undervolt page is Windows only too', await visible('windowsOnly') && !(await visible('gpu')));
     await js(win, "KB.showView('memory')"); await sleep(300);
     check('the Memory page is Windows only too', await visible('windowsOnly') && !(await visible('memory')));
     await click('[data-view=settings]'); await sleep(400);
@@ -387,6 +389,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   check('M2-17 unticking the consent box sets autoClean false and disables the switch', settings.get().autoClean === false && await dis('rammapAutoToggle'));
   await click('#backFromRammap'); await sleep(400);
   check('Back returns to Optimizations from RAMMap', await visible('optimizations') && !(await visible('rammap')));
+  await gpuChecks();
 
   // HWiNFO on demand (Dashboard card; demo: nothing is downloaded or started)
   await click('[data-view=health]'); await sleep(1500);
@@ -452,7 +455,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   const cardBtn = (id) => `document.querySelector('.app-card[data-id="${id}"] .btn')`;
   const cardChip = (id) => js(win, `document.querySelector('.app-card[data-id="${id}"] .chip').textContent`);
   await click('[data-view=apps]'); await sleep(1800);
-  check('Apps lists the 21 catalog apps and names winget', (await js(win, "document.querySelectorAll('.app-card').length")) === 21 && (await q('#appsManager')).includes('winget'), await q('#appsManager'));
+  check('Apps lists the 22 catalog apps and names winget', (await js(win, "document.querySelectorAll('.app-card').length")) === 22 && (await q('#appsManager')).includes('winget'), await q('#appsManager'));
   check('Apps marks installed ones', (await cardChip('chrome')) === 'Installed' && (await cardChip('obs')) !== 'Installed');
   await click('#appsChips [data-cat=browsers]'); await sleep(200);
   check('an Apps category chip filters the cards', (await js(win, "document.querySelectorAll('.app-card').length")) === 3);
@@ -553,6 +556,60 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   check('the dialog carries the same update panel: for a build without an installer only the release page button', (await js(win, "[...document.querySelectorAll('#clPanel button')].map((b) => b.dataset.act).join(',')")) === 'release' && !(await js(win, "document.getElementById('clPanel').hidden")));
   await click('#clLater'); await sleep(200);
   check('changelog closes', (await js(win, "document.getElementById('changelog').open")) === false);
+
+  // GPU undervolt (demo: nothing is installed, written or scheduled)
+  async function gpuChecks() {
+    demo.resetGpu();
+    const ticked = (id) => js(win, `document.getElementById(${JSON.stringify(id)}).checked`);
+    const dialog = () => js(win, "document.getElementById('confirmDlg').open ? document.getElementById('cfTitle').textContent : ''");
+    const answer = async (yes) => { await click(yes ? '#cfOk' : '#cfCancel'); await sleep(900); };
+
+    check('Optimizations has the GPU undervolt card', (await q('#optGpu h3')).includes('GPU'), await q('#optGpu h3'));
+    await click('#openGpu'); await sleep(900);
+    check('the card opens the GPU page under Optimizations', await visible('gpu') && (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
+    check('without Afterburner it offers the install and keeps preview and apply off', await visible('gpuInstall') && await dis('gpuPreview') && await dis('gpuApply'), await q('#gpuState'));
+    check('the page promises no FPS or stability gain', (await q('#gpu .changes')).includes('No FPS or stability gain'), await q('#gpu .changes'));
+    await click('#gpuInstall'); await sleep(300);
+    check('installing asks first', (await dialog()).includes('Install MSI Afterburner'), await dialog());
+    await answer(false);
+    check('declining installs nothing', !demo.state.gpu.installed && await visible('gpuInstall'));
+    await click('#gpuInstall'); await sleep(300); await answer(true); await sleep(900);
+    check('after consent Afterburner is installed and the state is read again', !(await visible('gpuInstall')) && !(await dis('gpuPreview')), await q('#gpuState'));
+    check('the startup switch is off by default', !(await ticked('gpuStartup')));
+    await click('#gpuTuningOff'); await sleep(200);
+    check('apply stays off before the preview', await dis('gpuApply'));
+    await click('#gpuPreview'); await sleep(900);
+    check('the preview shows the target and the offsets per point', (await q('#gpuSummary')).includes('1950 MHz at 800 mV') && (await ccount('#gpuPoints tr')) === 5, await q('#gpuSummary'));
+    check('with the preview and the ticked box apply is on', !(await dis('gpuApply')));
+    await click('#gpuApply'); await sleep(300); await answer(true);
+    check('apply asks a second time', (await dialog()) === 'Confirm again', await dialog());
+    await answer(false);
+    check('declining the second confirmation changes nothing', demo.state.gpu.profile === 'stock');
+    await click('#gpuApply'); await sleep(300); await answer(true); await answer(true);
+    check('then it asks before closing Afterburner', (await dialog()).includes('Close MSI Afterburner'), await dialog());
+    await answer(true); await sleep(600);
+    check('after apply the page says the command was sent', demo.state.gpu.profile === 'target' && (await q('#gpuState')).includes('Command sent') && (await q('#gpuResult')).includes('command sent'), await q('#gpuResult'));
+    check('apply clears the preview and the tick', await dis('gpuApply') && !(await ticked('gpuTuningOff')));
+    // a long page scrolled to its end, so the result box starts off screen
+    await click('#gpuPreview'); await sleep(900);
+    await js(win, "document.querySelector('#gpuPreviewOut details').open = true; document.querySelector('.main').scrollTop = 1e6; 0");
+    await click('#gpuStartup'); await sleep(300);
+    check('turning on start with Windows asks first', (await dialog()).includes('Start with Windows'), await dialog());
+    await answer(true);
+    check('the switch is on after the confirmation', demo.state.gpu.startup && await ticked('gpuStartup'));
+    check('the result of an action is scrolled into view', await js(win, "(()=>{const r=document.getElementById('gpuResult').getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=window.innerHeight})()"), await js(win, "JSON.stringify([document.getElementById('gpuResult').getBoundingClientRect().top, window.innerHeight])"));
+    await click('#gpuRollback'); await sleep(300); await answer(true); await answer(true); await sleep(600);
+    check('rollback restores the profile and removes the startup task', demo.state.gpu.profile === 'stock' && !demo.state.gpu.startup && !(await ticked('gpuStartup')) && (await q('#gpuResult')).includes('restored'), await q('#gpuResult'));
+
+    const language = settings.get().language;
+    await click('[data-view=settings]'); await sleep(300); await setVal('langSel', 'pt-BR'); await sleep(700);
+    await click('[data-view=optimizations]'); await sleep(400); await click('#openGpu'); await sleep(900);
+    check('the GPU page is translated to Portuguese', (await q('#gpu h1')) === 'Undervolt da GPU' && (await q('#gpuState')).includes('Curva de fábrica'), await q('#gpuState'));
+    await click('[data-view=settings]'); await sleep(300); await setVal('langSel', language); await sleep(700);
+    await click('[data-view=optimizations]'); await sleep(400);
+    await js(win, "window.kb.apps.uninstall({ appId: 'msi-afterburner' })");
+    demo.resetGpu();
+  }
 
   function finish() {
     fs.writeFileSync(outFile, JSON.stringify({ passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results }, null, 2));

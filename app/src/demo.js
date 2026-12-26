@@ -272,7 +272,58 @@ function runRammapAction(act, trigger) {
   return ok('msg.rammap.done', {}, rec);
 }
 
+// GPU undervolt (demo): canned curve, no Afterburner, no file, no task. The refusals mirror scripts/lib/Gpu.ps1.
+function resetGpu() { state.gpu = { installed: false, running: true, profile: 'stock', backup: false, startup: false }; }
+resetGpu();
+const GPU_TARGET = { mhz: 1950, mv: 800 };
+function gpuPoints() {
+  const atStock = state.gpu.profile !== 'target';
+  return [750, 775, 800, 825, 850].map((mv, i) => {
+    const stockMHz = 1740 + i * 60;
+    const newOffsetMHz = mv < GPU_TARGET.mv ? 0 : GPU_TARGET.mhz - stockMHz;
+    return { mv, stockMHz, currentOffsetMHz: atStock ? 0 : newOffsetMHz, newOffsetMHz, newMHz: stockMHz + newOffsetMHz };
+  });
+}
+function gpuStep(step, opts) {
+  const g = state.gpu;
+  const res = (ok, name, args, data) => ({ logs: [], res: { ok, code: 'msg.gpu.' + name, args: args || {}, message: 'demo', data: data || null } });
+  const fail = (name, args) => res(false, name, args);
+  const closeRefused = () => g.running && !opts.gpuCloseAfterburner;
+  if (step === 'gpu-state') {
+    return res(true, 'state', {}, { supported: true, gpuName: 'NVIDIA GeForce RTX 4090 Laptop GPU', installed: g.installed, profile: g.installed ? g.profile : 'missing',
+      applied: g.profile === 'target' ? 'commandSent' : null, backup: g.backup, startup: g.startup, afterburnerRunning: g.installed && g.running, admin: true });
+  }
+  if (step === 'gpu-preview') {
+    if (!g.installed) return fail('notInstalled');
+    return res(true, 'preview', GPU_TARGET, { targetMHz: GPU_TARGET.mhz, targetMv: GPU_TARGET.mv, offsetAtTargetMHz: 90, alreadyTarget: g.profile === 'target', needsOverwrite: false, points: gpuPoints() });
+  }
+  if (step === 'gpu-apply') {
+    if (!opts.allowRisky) return fail('riskyNeedsConsent');
+    if (!opts.gpuAutoTuningOff) return fail('autoTuningConsent');
+    if (!g.installed) return fail('notInstalled');
+    if (closeRefused()) return fail('closeNeeded');
+    Object.assign(g, { profile: 'target', backup: true, running: true });
+    return res(true, 'applied', GPU_TARGET, { verification: 'commandSent' });
+  }
+  if (step === 'gpu-rollback') {
+    g.startup = false;
+    if (!g.backup) return res(true, 'rollback.nothing');
+    if (closeRefused()) return fail('closeNeeded');
+    Object.assign(g, { profile: 'stock', backup: false, running: true });
+    return res(true, 'rolledBack');
+  }
+  const mode = opts.mode || 'status';
+  if (mode === 'on') {
+    if (!opts.allowRisky) return fail('riskyNeedsConsent');
+    if (g.profile !== 'target') return fail('startup.notApplied');
+  }
+  if (mode !== 'status') g.startup = mode === 'on';
+  const name = mode === 'status' ? (g.startup ? 'startup.statusOn' : 'startup.statusOff') : 'startup.' + mode;
+  return res(true, name, {}, { enabled: g.startup });
+}
+
 function demoStep(step, opts = {}, configDir) {
+  if (step.startsWith('gpu-')) return gpuStep(step, opts);
   if (step.startsWith('rammap-')) return rammapStep(step, opts);
   if (step === 'memory-watch') {                         // demo: three canned readings, then the step ends
     const GB3 = 1024 * 1024 * 1024;
@@ -370,6 +421,17 @@ async function updateDownload(send, sleep, signal) {
   return { ok: true, state: 'verified', name: 'KafkaBoost-Setup-1.1.0.exe' };
 }
 
-const { appsService, demoAppsFile } = require('./demo-apps');
+const demoApps = require('./demo-apps');
+const { demoAppsFile } = demoApps;
+// installing Afterburner in the demo Apps service also shows in the demo GPU state
+function appsService(catalog, platform) {
+  const service = demoApps.appsService(catalog, platform);
+  const install = async (ref) => {
+    const result = await service.install(ref);
+    if (result.ok && ref.appId === 'msi-afterburner') state.gpu.installed = true;
+    return result;
+  };
+  return { ...service, install };
+}
 
-module.exports = { demoStep, state, updateCheck, updateDownload, resetUpdate, appsService, demoAppsFile, resetCs2, CS2_DEMO_EXE };
+module.exports = { demoStep, state, updateCheck, updateDownload, resetUpdate, appsService, demoAppsFile, resetCs2, CS2_DEMO_EXE, resetGpu };

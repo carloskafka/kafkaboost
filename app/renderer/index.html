@@ -187,6 +187,13 @@
             <ul class="opt-facts"><li data-i18n="opt.rammap.fact1"></li><li data-i18n="opt.rammap.fact2"></li><li data-i18n="opt.rammap.fact3"></li></ul>
             <div class="actions"><button id="openRammap" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
           </article>
+          <article class="opt" id="optGpu">
+            <div class="opt-top"><span class="chip level" data-i18n="opt.level.risky">Risky</span><span class="chip" data-i18n="opt.cs2.optional">Optional</span></div>
+            <h3 data-i18n="opt.gpu.title">GPU undervolt</h3>
+            <p class="muted" data-i18n="opt.gpu.desc"></p>
+            <ul class="opt-facts"><li data-i18n="opt.gpu.fact1"></li><li data-i18n="opt.gpu.fact2"></li><li data-i18n="opt.gpu.fact3"></li></ul>
+            <div class="actions"><button id="openGpu" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
+          </article>
         </div>
               <div class="tweaks-head">
           <h2 class="h2" data-i18n="tweaks.title"></h2>
@@ -339,6 +346,54 @@
           <h2 class="h2" data-i18n="rammap.history.title"></h2>
           <p id="rammapTotals" class="muted"></p>
           <table class="kv" id="rammapHistory"></table>
+        </div>
+      </section>
+      <section id="gpu" class="view" hidden>
+        <button id="backFromGpu" class="btn small ghost back" type="button" data-i18n="wizard.back">‹ Optimizations</button>
+        <header class="hero">
+          <div>
+            <div class="kicker" data-i18n="gpu.kicker">Graphics card</div>
+            <h1 data-i18n="gpu.title">GPU undervolt</h1>
+            <p class="muted" data-i18n="gpu.intro"></p>
+          </div>
+        </header>
+        <div class="card changes">
+          <h2 class="h2" data-i18n="gpu.honest.title"></h2>
+          <ul>
+            <li data-i18n="gpu.honest.1"></li><li data-i18n="gpu.honest.2"></li><li data-i18n="gpu.honest.3"></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="h2" data-i18n="gpu.state.title"></h2>
+          <table class="kv" id="gpuState"></table>
+          <p id="gpuGuidance" class="muted" hidden></p>
+          <div id="gpuResult" class="result" hidden></div>
+          <div class="actions left">
+            <button id="gpuInstall" class="btn primary" type="button" data-i18n="gpu.install.button" hidden></button>
+            <button id="gpuRefresh" class="btn small ghost" type="button" data-i18n="gpu.state.refresh"></button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="h2" data-i18n="gpu.curve.title"></h2>
+          <p class="muted" data-i18n="gpu.curve.desc"></p>
+          <div class="actions left"><button id="gpuPreview" class="btn" type="button" data-i18n="gpu.curve.preview" disabled></button></div>
+          <div id="gpuPreviewOut" hidden>
+            <table class="kv" id="gpuSummary"></table>
+            <details><summary data-i18n="gpu.curve.points"></summary><table class="kv" id="gpuPoints"></table></details>
+          </div>
+          <label class="check"><input type="checkbox" id="gpuTuningOff"><span data-i18n="gpu.curve.tuningOff"></span></label>
+          <div class="actions left">
+            <button id="gpuApply" class="btn primary" type="button" data-i18n="gpu.curve.apply" disabled></button>
+            <button id="gpuRollback" class="btn" type="button" data-i18n="gpu.curve.rollback"></button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="h2" data-i18n="gpu.startup.title"></h2>
+          <div class="set-row">
+            <div class="row-text"><label class="row-title" for="gpuStartup" data-i18n="gpu.startup.toggle"></label></div>
+            <label class="switch"><input type="checkbox" id="gpuStartup" disabled><span class="slider"></span></label>
+          </div>
+          <p class="muted" data-i18n="gpu.startup.hint"></p>
         </div>
       </section>
 
@@ -687,6 +742,8 @@
 <script src="js/cs2.js"></script>
 <script src="js/rammaplogic.js"></script>
 <script src="js/rammap.js"></script>
+<script src="js/gpulogic.js"></script>
+<script src="js/gpu.js"></script>
 <script src="js/memorylogic.js"></script>
 <script src="js/memory.js"></script>
 <script src="js/cleanup.js"></script>
