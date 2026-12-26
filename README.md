@@ -117,6 +117,7 @@ Light and dark theme, English and Brazilian Portuguese.
   ones (Defender real-time protection, core isolation) need two confirmations. No FPS gain is promised: nothing here was
   benchmarked. **CPU thermal tuning** is the ThrottleStop setup: a step-by-step wizard from step 0 (hardware check) to step 6
   (verify).
+- **GPU undervolt** (Windows, RTX 4090 Laptop only; *Optimizations > GPU undervolt*) is **off by default**. It writes one fixed curve, 1950 MHz at 800 mV and flat above, into profile 1 of MSI Afterburner (installed with winget only if you agree; it is not bundled). You preview the curve first; applying needs two confirmations and a box saying NVIDIA automatic tuning is off; the profile file is backed up to `%ProgramData%\LegionTuningGpu`. Afterburner is closed only with your consent and may be left closed after a failure. The app sends the apply command but cannot read the live curve back. Starting with Windows is a separate opt-in. *Roll back* restores the whole profile file, so later edits to other Afterburner profile slots are lost. **Roll back before you uninstall KafkaBoost: the startup task stays otherwise.** **Not run on real hardware:** apply, rollback, startup task and winget install (only fakes and demo mode). No FPS or stability gain is claimed.
 - **Cleanup** measures first (temp files, Prefetch, Windows Update downloads, thumbnail cache, Recycle Bin) and deletes only what
   you tick; locked files are skipped, junctions are never followed, and the Recycle Bin (permanent) asks twice.
 - **Restore** lists your Windows restore points, creates one on demand and opens Windows System Restore. KafkaBoost also creates one before your first tweak or *Apply recommended* (Windows allows one per 24 hours; if it declines, the app says so and still applies the tweak). It also undoes the CPU tuning (startup task, INI backup, optionally VBS). **Settings** has theme, language, tray options,
@@ -127,6 +128,10 @@ Light and dark theme, English and Brazilian Portuguese.
 <img src="docs/assets/hwinfo-consent.png" alt="Dashboard: the live telemetry source card shows the version, source and signer before the download is confirmed (demo data)" width="560">
 
 <img src="docs/assets/health-start-hwinfo.png" alt="Dashboard: no live readings because HWiNFO is installed but not running; the notice offers Start HWiNFO (demo data)" width="560">
+
+<img src="docs/assets/gpu.png" alt="GPU undervolt page: current state and what to know before applying (demo data)" width="560">
+
+<img src="docs/assets/gpu-preview.png" alt="GPU undervolt page: preview of the new curve before anything is written (demo data)" width="560">
 
 <img src="docs/assets/sensors.png" alt="Sensors: live CPU temperatures with min and max (demo data)" width="560">
 
@@ -194,6 +199,7 @@ while it is on; the boost and power caps are separate and may still apply.
 - **Not tested on a fresh Windows install.** Tested: unpacking from a zip, creating/merging the INI, registering the task, the
   watchdog (no duplicates, restarts when closed), the health check and the demo UI. Not tested: the changing wizard steps through
   the UI, the Windows installer package (`npm run dist` builds an unsigned installer locally; the release workflow has not run on GitHub yet), a real in-app update, an elevated apply/revert of the tweaks on a real PC (they are tested against a sandbox registry), macOS and Linux.
+- KafkaBoost's GPU apply, rollback, startup task and Afterburner install have not been verified on real hardware, and the curve was not validated for stability; an unstable curve can freeze the screen or crash a game.
 - Tweaks change Windows settings; the risky ones lower security. Use at your own risk.
 - ThrottleStop is not redistributed here: the app downloads it from TechPowerUp when you agree. HWiNFO (proprietary freeware, non-commercial use only) is optional and is never bundled or redistributed: the Dashboard card downloads it from hwinfo.com only after you read the version and source and tick the consent box, and refuses it unless the exe carries a valid REALiX signature. The Sensors screen downloads LibreHardwareMonitor (MPL-2.0) from its official GitHub release only when you agree; nothing of it is in this repository.
 - Model-specific: Lenovo Legion type 83DE (HWiNFO calls it "Legion Pro 7 16IRX9H"). Other models need their own limits.
@@ -217,9 +223,9 @@ while it is on; the boost and power caps are separate and may still apply.
 install.cmd            one-click installer (self-elevates)
 KafkaBoost.cmd/.command/.lnk  launchers for the app
 app/                   Electron app: src/ (main, preload, settings, updates, i18n, tray, demo), renderer/, build/ (icons), test/ (node tests)
-config/                ThrottleStop.settings.ini, HWiNFO64.INI, defaults.json, tweaks.json (tweak catalog), sensors.json (pinned sensor library), hwinfo.json (official HWiNFO page, signer)
-scripts/               Install-Tuning.ps1, Steps.ps1, Create-Shortcut.ps1, lib/ (Tuning, Health, Tweaks, Cleanup, Restore, Sensors, Hwinfo), monitoring/, maintenance/
-tests/                 Pester tests for the library (195)
+config/                ThrottleStop.settings.ini, HWiNFO64.INI, defaults.json, tweaks.json (tweak catalog), sensors.json (pinned sensor library), gpu.json (GPU undervolt), hwinfo.json (official HWiNFO page, signer)
+scripts/               Install-Tuning.ps1, Steps.ps1, Create-Shortcut.ps1, lib/ (Tuning, Health, Tweaks, Cleanup, Restore, Sensors, Gpu, Hwinfo), monitoring/, maintenance/
+tests/                 Pester tests for the library (238)
 tools/                 make-icons.js, make-shots.ps1, run-uitest.ps1 (UI checks)
 docs/                  GitHub Pages site (index.html landing, about-app.html docs hub, compare/download/faq/privacy/terms, pt-br/ mirror, site.css, site.js, assets/) and the reference documents
 local/                 git-ignored: backups, evidence, experiments
@@ -231,4 +237,4 @@ KafkaBoost is open source under the [MIT License](LICENSE), copyright (c) 2026 c
 
 ### Third-party software
 
-ThrottleStop, HWiNFO (proprietary, free for non-commercial use only) and LibreHardwareMonitor (MPL-2.0) are **not** part of this repository. KafkaBoost never bundles them; the app downloads them on demand from their official sources, and each keeps its own licence and terms.
+ThrottleStop, HWiNFO (proprietary, free for non-commercial use only), LibreHardwareMonitor (MPL-2.0) and MSI Afterburner are **not** part of this repository. KafkaBoost never bundles them; the app downloads them on demand from their official sources, and each keeps its own licence and terms.

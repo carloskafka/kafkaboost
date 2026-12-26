@@ -143,6 +143,44 @@ flatpak, apt, dnf, pacman is used (Flatpak installs per user without root; the o
 The exported list (`kafkaboost-apps.json`) is `{ "app": "KafkaBoost", "format": 1, "exportedAt", "platform", "manager", "packages": [{ "id", "kind"?, "catalogId"? }] }`.
 `catalogId` lets a list made on one OS be imported on another through the catalog.
 
+## GPU undervolt (`config/gpu.json`)
+| Field | Meaning |
+|---|---|
+| `gpuName` | `RTX 4090 Laptop`: the graphics adapter name must contain it, otherwise the feature refuses |
+| `folder`, `exe` | `MSI Afterburner` under Program Files (x86) and `MSIAfterburner.exe` |
+| `profileDir`, `profilePattern` | `Profiles` and `VEN_10DE&DEV_*.cfg` (the NVIDIA card's file); exactly one must exist |
+| `targetMHz` | 1950 |
+| `targetMv`, `maxMv` | 799 and 806: the target point is the first curve point at 799 mV or more (the "800 mV" point); if that is above 806 mV nothing is written |
+| `maxOffsetMHz` | 150: the offset at the target point must be 0 to +150 MHz |
+| `taskName`, `delay` | `KafkaBoost_GpuUndervolt` and `PT30S`: the optional scheduled task runs `MSIAfterburner.exe -Profile1` with highest privileges, 30 s after that user signs in |
+
+**The curve.** Every point from the target point up is set to 1950 MHz (flat). Higher points may need a negative offset; no point may need more than +150 MHz. Lower points are left as they are, and apply refuses if one of them is already above 1950 MHz. Only `[Profile1]` `VFCurve` is changed, and only in a format the app knows (version `0x00020000`, 127 points). If there is no saved curve, open MSI Afterburner and click *Save*, then *1*.
+
+**Consents** (checked by `scripts/lib/Gpu.ps1`, also when called without the app):
+
+| Switch | Needed for | Meaning |
+|---|---|---|
+| `-AllowRisky` | `gpu-apply`, `gpu-startup -Mode on` | changing the curve is risky (two confirmations in the app) |
+| `-GpuAutoTuningOff` | `gpu-apply` | NVIDIA automatic tuning is off (a box you tick) |
+| `-GpuCloseAfterburner` | `gpu-apply`, `gpu-rollback` | MSI Afterburner is running and may be closed; only the copy in the detected folder, any other one refuses |
+| `-GpuOverwrite` | `gpu-apply`, `gpu-rollback` | profile 1 holds another curve (apply), or changed since the apply (rollback) |
+
+`gpu-state`, `gpu-preview` and `gpu-startup -Mode status` change nothing and need no administrator rights; the other steps do.
+
+**Backups** are in `%ProgramData%\LegionTuningGpu` (administrators and SYSTEM write, users read):
+
+| File | What |
+|---|---|
+| `original.cfg` | the profile file as it was before the first apply, never overwritten. If profile 1 already held the target curve, it is a copy with all profile 1 offsets at 0 instead. After a rollback it is renamed `original.<stamp>.cfg` |
+| `before.<stamp>.cfg` | the file as it was just before an apply, or before a rollback that was allowed to overwrite |
+| `state.json` | the offsets that were written, used to tell whether profile 1 changed since |
+
+**Apply** writes the file, starts `MSIAfterburner.exe -Profile1`, waits 3 s, checks that Afterburner is still running and reads the file back. On a failure it writes the previous file back and restarts Afterburner. The live curve on the card is not read, so the app only says that the command was sent. After some failures Afterburner stays closed; the message says so, and you start it yourself.
+
+**Rollback** removes the startup task first (even if it then refuses or finds nothing to restore), then restores the **whole** profile file and starts Afterburner with `-Profile1`, so later edits to the other Afterburner profile slots are lost. It asks before closing a running Afterburner, and before overwriting when the profile 1 curve changed. **Uninstalling KafkaBoost leaves the startup task, so roll back first.**
+
+**Not verified:** a real apply, rollback, startup task and winget install were never run on hardware. No FPS or stability gain is claimed.
+
 ## Sensor library (`config/sensors.json`)
 | Field | Meaning |
 |---|---|

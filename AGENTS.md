@@ -7,7 +7,7 @@ The product is called **KafkaBoost**. The GitHub repository is also called `kafk
 
 ## What this repository is
 A guided, reversible ThrottleStop tuning for a Lenovo Legion 83DE (i9-14900HX, RTX 4090 Laptop, Windows 11), the scripts that apply
-and verify it, and an Electron app on top (called **KafkaBoost** in the UI; side menu: **Dashboard** health check, **System analysis**, **Optimizations** = 31-tweak catalog + CPU thermal tuning wizard, **Cleanup**, **Restore**, **Memory** (live Windows memory counters, Windows only; the RAMMap cleanup page sits under Optimizations), **Insights** (play session recorder + boost clock advice, Windows only), **Apps** (install/remove curated apps with winget / Homebrew / Flatpak, apt, dnf, pacman), **Settings**, **Help**; English + pt-BR, light/dark theme, update check with changelog). **Done and verified (2026-10-10):** peak 90 C,
+and verify it, and an Electron app on top (called **KafkaBoost** in the UI; side menu: **Dashboard** health check, **System analysis**, **Optimizations** = 31-tweak catalog + CPU thermal tuning wizard + GPU undervolt page (off by default; real apply and rollback not verified), **Cleanup**, **Restore**, **Memory** (live Windows memory counters, Windows only; the RAMMap cleanup page sits under Optimizations), **Insights** (play session recorder + boost clock advice, Windows only), **Apps** (install/remove curated apps with winget / Homebrew / Flatpak, apt, dnf, pacman), **Settings**, **Help**; English + pt-BR, light/dark theme, update check with changelog). **Done and verified (2026-10-10):** peak 90 C,
 no thermal throttling in a 19-minute CS2 session, game smooth, 0 WHEA errors (`docs/RESULTS.md`).
 
 Live tuning (profile 0, saved in `ThrottleStop.ini`, applied at every logon by the scheduled task `ThrottleStop_Autostart`):
@@ -39,16 +39,17 @@ specific to this chip: **do not present them as valid for another CPU** (presets
 13. **Counter-Strike 2 preset:** no FPS or anti-cheat claim; only ids from `config/cs2.json`; GPU preference restored exactly (never revert one we did not write); the two game files written are `autoexec.cfg` and `cs2_video.txt` (resolution, refresh rate — backup first, restore only with our marker, and for `cs2_video.txt` only the specific keys the user chose, never a full rewrite); never edit Steam's `localconfig.vdf`.
 14. **Updates and "Apply recommended":** read the full rule 14 in `docs/AGENT-DETAILS.md` before touching update or Apply-recommended code.
 15. **RAMMap (Optimizations > Memory cleanup):** Microsoft Sysinternals freeware: never commit or bundle; download only after the consent box from the address in `config/rammap.json`, zip must hold `RAMMap64.exe` with a Valid signature from exactly `Microsoft Corporation`; started only from our own folder, with `-accepteula` plus one switch from the config allow-list (the page sends an action id, never a switch), never a second copy; a counter Windows does not report is *missing*, never 0; no FPS or "fixes the memory leak" claim, only the before/after counters we measured. Optional auto clean (off by default, separate consent, never FPS-promising): only inside a recording play session, only `working-sets`, only above the standby threshold and outside the cooldown, marked `trigger: auto` in the history; it switches itself off with one notice if RAMMap is missing, unsigned or not elevated.
-Full text of rules 11-15, the Layout table and the Roadmap/open items: `docs/AGENT-DETAILS.md` (read only the section you need).
+16. **GPU undervolt (Optimizations > GPU undervolt):** off by default, RTX 4090 Laptop only, fixed 1950 MHz at 800 mV in profile 1 of MSI Afterburner; risky (consents enforced in PowerShell, never recommended, no FPS or stability claim); back up before writing, close Afterburner only with consent; "command sent", never "verified". Full text in `docs/AGENT-DETAILS.md`.
+Full text of rules 11-16, the Layout table and the Roadmap/open items: `docs/AGENT-DETAILS.md` (read only the section you need).
 
 ## Layout (short)
 Root launchers and `install.cmd`; `app/` Electron UI (thin: logic in `scripts/lib/`, behind `scripts/Steps.ps1`, with a unit test); `config/` data files; `scripts/lib/*.ps1` engines; `tests/` Pester; `tools/` checks; `docs/` site + notes; `local/` git-ignored. Full table: `docs/AGENT-DETAILS.md#layout`.
 
 ## Commands
 ```powershell
-Invoke-Pester tests                                                   # unit tests (195)
-cd app; node --test "test/*.test.js"                                  # node tests (175)
-powershell -File tools\run-uitest.ps1                                 # UI checks in demo mode (210 + 14)
+Invoke-Pester tests                                                   # unit tests (238)
+cd app; node --test "test/*.test.js"                                  # node tests (188)
+powershell -File tools\run-uitest.ps1                                 # UI checks in demo mode (233 + 15)
 powershell -File scripts\Steps.ps1 -Step health -InstallDir "<dir>"   # read-only verdict + live telemetry (no admin needed)
 powershell -File scripts\Create-Shortcut.ps1                          # shortcut with the app icon
 cd app; npm install; npm start                                        # the app (needs admin for changes)
@@ -69,7 +70,7 @@ cd app; npx electron ..\tools\make-icons.js                           # regenera
 
 
 ## Roadmap and open items (short)
-Not built or never run: guided before/after test session, presets per CPU family, fresh-Windows release test, Linux/macOS runs, real winget installs, CS2 GPU/autoexec writes in game, elevated sensor and HWiNFO installs. FPS was never measured. Details: `docs/AGENT-DETAILS.md#roadmap-and-open-items`.
+Not built or never run: guided before/after test session, presets per CPU family, fresh-Windows release test, Linux/macOS runs, real winget installs, CS2 GPU/autoexec writes in game, elevated sensor and HWiNFO installs, the GPU undervolt on real hardware (apply, rollback, startup task, winget install of MSI Afterburner). FPS was never measured. Details: `docs/AGENT-DETAILS.md#roadmap-and-open-items`.
 
 ## Delegation (saves quota)
 Size each request first. Trivial: do it. Otherwise split into steps: mechanical + verifiable (searches, log reading, test runs, renames) go to the Haiku agents (`scout`, `log-digester`, `test-runner`, `worker`, from the private repo `carloskafka/ai-toolkit`) with exact paths and a short reply; design, judgment and risky steps (rules 1-14, undervolt, registry, deletes) stay in the main session, and `diff-verifier` checks delegated edits. Keep one model and effort per session. Generic skills (`model-routing`, `token-hygiene`, `subagent-brief`, `/orchestrate`) live in `ai-toolkit`; install them with `toolsInstall-ClaudeSetup.ps1`. Repo-specific skills and `diff-verifier` are in `.claude/`.
