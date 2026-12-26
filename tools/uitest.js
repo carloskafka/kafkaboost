@@ -598,6 +598,18 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('undo restores', !demo.state.setup.canUndo && (await q('#setupResult')).includes('restored'), await q('#setupResult'));
     await click('#setupUndo'); await sleep(900);
     check('a second undo has nothing to do', (await q('#setupResult')).includes('Nothing to undo'), await q('#setupResult'));
+    // a fresh PC: the tool is missing, then found when looked again
+    demo.state.setup.toolMissing = true;
+    await click('#backFromSetup'); await sleep(400);
+    await click('#openSetup'); await sleep(600);
+    check('an unfinished restore offers to continue', await visible('setupContinue'));
+    await click('#setupContinue'); await sleep(900);
+    check('a missing tool is named, with an install button and its part unticked', (await q('#setupRows')).includes('ThrottleStop was not found') && (await js(win, "!!document.querySelector('#setupRows .setup-fix') && document.querySelector('#setupRows input[data-part=throttlestop]').disabled")), await q('#setupRows'));
+    await click('#setupRows .setup-fix'); await sleep(600);
+    await answer(false);
+    demo.state.setup.toolMissing = false;
+    await click('#setupRows .setup-again'); await sleep(900);
+    check('looking again makes the part available', await js(win, "!document.querySelector('#setupRows input[data-part=throttlestop]').disabled"));
     await click('#backFromSetup'); await sleep(400);
   }
 

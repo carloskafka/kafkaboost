@@ -19,7 +19,7 @@ function readApp(item) {
   return { settings: Object.fromEntries(entries), autostart: item.autostart };
 }
 
-function createSetupFlow({ runStep, settings, appsSvc, appsLock, getAutostart, setAutostart, fs, undoFile }) {
+function createSetupFlow({ runStep, settings, appsSvc, appsLock, getAutostart, setAutostart, fs, undoFile, lastFile }) {
   let opened = null;   // { file, sha, app, apps (planned packages) } of the previewed file
 
   const sha = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -73,6 +73,7 @@ function createSetupFlow({ runStep, settings, appsSvc, appsLock, getAutostart, s
       res.data.items.push(part('apps', next.apps.map((i) => ({ key: i.name, current: '-', new: 'install' })), plan.ok ? null : plan.code));
     }
     opened = next;
+    if (lastFile) fs.writeFileSync(lastFile, JSON.stringify({ file }), 'utf8');     // to continue after a restart
     return res;
   }
 
@@ -114,6 +115,7 @@ function createSetupFlow({ runStep, settings, appsSvc, appsLock, getAutostart, s
       } catch (e) { failed.push(problem('apps', e)); }
     }
     const reboot = !!(res.data && res.data.reboot);
+    if (!failed.length && lastFile && !flags.setupItems) fs.rmSync(lastFile, { force: true });
     const code = failed.length ? (reboot ? 'msg.setup.appliedPartlyReboot' : 'msg.setup.appliedPartly') : reboot ? 'msg.setup.appliedReboot' : 'msg.setup.applied';
     return { ok: !failed.length, code, args: {}, message: code, data: { items: done, failed, reboot } };
   }
@@ -134,7 +136,13 @@ function createSetupFlow({ runStep, settings, appsSvc, appsLock, getAutostart, s
     return res.code === 'msg.setup.nothing' ? { ...res, code: 'msg.setup.reverted', message: 'reverted' } : res;
   }
 
-  return { exportTo, open, apply, undo };
+  // the file of an unfinished restore, when it is still there
+  function last() {
+    if (!lastFile) return null;
+    try { const { file } = JSON.parse(fs.readFileSync(lastFile, 'utf8')); return fs.existsSync(file) ? file : null; } catch { return null; }
+  }
+
+  return { exportTo, open, apply, undo, last };
 }
 
 module.exports = { createSetupFlow, readApp, APP_KEYS };

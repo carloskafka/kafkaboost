@@ -6,6 +6,15 @@
 
   let preview = null;   // setup-preview data
   let busy = false;
+  let hasLast = false;  // a file opened earlier and not fully applied yet
+
+  // what KafkaBoost can get for a part that cannot be restored yet; the rest of the step is the user's (see setup.fix.*.hint)
+  const FIXES = {
+    'msg.setup.noLegion': { app: 'LenovoLegionToolkitTeam.LenovoLegionToolkit', name: 'Lenovo Legion Toolkit' },
+    'msg.setup.noAfterburner': { app: 'Guru3D.Afterburner', name: 'MSI Afterburner' },
+    'msg.setup.noThrottleStop': { step: 'get', name: 'ThrottleStop' },
+    'msg.setup.noProfile': {}
+  };
 
   const confirm = (name, args) => KB.confirm({
     title: t(`setup.confirm.${name}.title`), paragraphs: [t(`setup.confirm.${name}.body`, args)], ok: t(`setup.confirm.${name}.ok`), danger: true
@@ -17,10 +26,43 @@
   function render() {
     $('setupPreview').hidden = !preview;
     $('setupApply').disabled = busy || !chosen().length;
-    ['setupExport', 'setupOpen', 'setupUndo'].forEach((id) => { $(id).disabled = busy; });
+    $('setupContinue').hidden = !hasLast || !!preview;
+    ['setupExport', 'setupOpen', 'setupContinue', 'setupUndo'].forEach((id) => { $(id).disabled = busy; });
   }
 
   function cell(text) { const td = document.createElement('td'); td.textContent = text; return td; }
+
+  // the install button (when there is something to install), what is left to do by hand, and a way to look again
+  function fixRow(code, fix) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td'); td.colSpan = 2;
+    const hint = document.createElement('p'); hint.className = 'muted'; hint.textContent = t(`setup.fix.${code.split('.').pop()}`);
+    td.append(hint);
+    const button = (cls, text, run) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.addEventListener('click', run); td.append(b);
+    };
+    if (fix.name) button('btn small primary setup-fix', t('setup.fix.install', { name: fix.name }), () => getTool(fix));
+    button('btn small ghost setup-again', t('setup.fix.again'), reopen);
+    tr.append(td);
+    return tr;
+  }
+
+  function getTool(fix) {
+    return act(async () => {
+      if (!(await KB.confirm({ title: t('setup.fix.install', { name: fix.name }), paragraphs: [t('setup.fix.consent', { name: fix.name })], ok: t('setup.confirm.install.ok') }))) return null;
+      const res = fix.app ? await window.kb.apps.install({ id: fix.app }) : await window.kb.runStep(fix.step, { download: true });
+      if (res.ok) await load(await window.kb.setup.reopen());
+      return res;
+    });
+  }
+
+  async function load(res) {
+    if (res) { preview = res.ok ? res.data : null; renderRows(); }
+    hasLast = !!(await window.kb.setup.last());
+    return res;
+  }
+
+  const reopen = () => act(async () => load(await window.kb.setup.reopen()));
 
   // one tick box per part, then what it would change
   function renderRows() {
@@ -35,8 +77,10 @@
       const name = document.createElement('strong'); name.textContent = t(`setup.part.${part.id}`);
       label.append(box, name);
       const first = document.createElement('td'); first.append(label);
-      head.append(first, cell(part.problem ? t(part.problem) : part.untested ? t('setup.untested') : ''));
+      head.append(first, cell(part.problem ? t(part.problem, part.problemArgs || {}) : part.untested ? t('setup.untested') : ''));
       host.appendChild(head);
+      const fix = FIXES[part.problem];
+      if (fix) host.appendChild(fixRow(part.problem, fix));
       if (part.id === 'throttlestop' && !part.problem) {   // what KafkaBoost can see (VBS) and what it cannot (BIOS)
         const note = document.createElement('tr');
         const td = cell(t(part.vbsOn ? 'setup.ts.vbsOn' : 'setup.ts.vbsOff')); td.colSpan = 2; td.className = 'muted';
@@ -77,9 +121,7 @@
   const save = () => act(() => window.kb.setup.exportFile());
 
   const open = () => act(async () => {
-    const res = await window.kb.setup.open();
-    if (res) { preview = res.ok ? res.data : null; renderRows(); }
-    return res;
+    return load(await window.kb.setup.open());
   });
 
   // asks before closing Legion Toolkit, using untested values, turning VBS off or replacing newer settings, only when the step needs it
@@ -107,12 +149,16 @@
     if (busy && KB.state.view === 'setup') KB.showResult($('setupResult'), 'ok', t('setup.installing', { done: p.done, total: p.total, id: p.id }));
   });
 
-  KB.registerView('setup', { onShow() { preview = null; $('setupActivate').checked = false; renderRows(); render(); KB.showResult($('setupResult'), '', ''); } });
+  KB.registerView('setup', { onShow() {
+    preview = null; $('setupActivate').checked = false; renderRows(); render(); KB.showResult($('setupResult'), '', '');
+    window.kb.setup.last().then((v) => { hasLast = !!v; render(); });
+  } });
   document.addEventListener('DOMContentLoaded', () => {
     $('openSetup').addEventListener('click', () => KB.showView('setup'));
     $('backFromSetup').addEventListener('click', () => KB.showView('optimizations'));
     $('setupExport').addEventListener('click', save);
     $('setupOpen').addEventListener('click', open);
+    $('setupContinue').addEventListener('click', reopen);
     $('setupApply').addEventListener('click', apply);
     $('setupUndo').addEventListener('click', undo);
   });

@@ -6,6 +6,8 @@ Describe 'ThrottleStop part of the setup file' {
 
         function Enter-Sandbox {
             $script:dir = New-Sandbox
+            $script:TsTask = { $false }
+            $script:TsTaskRemove = { $script:events += 'task removed' }
             $script:SetupGpu.State = { [pscustomobject]@{ ok = $true; data = [pscustomobject]@{ applied = $null } } }
             $script:SetupTweaks.List = { @() }
             $script:TsDir = $script:dir
@@ -81,6 +83,17 @@ Describe 'ThrottleStop part of the setup file' {
         Assert-Equal ($script:events -join ',') 'vbs off' 'vbs turned off'
     }
 
+    It 'adds the autostart task when it is missing, and undo removes it' {
+        Enter-Sandbox
+        $null = Export-Setup $script:file
+        $script:TsTask = { $script:events += 'task added'; $true }
+        $null = Invoke-SetupApply $script:file
+        $script:TsTask = { $false }
+        $null = Invoke-SetupApply $script:file
+        $null = Invoke-SetupRevert
+        Assert-Equal ($script:events -join ',') 'task added,task removed' 'task'
+    }
+
     It 'refuses values outside the bounds' {
         Enter-Sandbox
         $null = Export-Setup $script:file
@@ -91,7 +104,8 @@ Describe 'ThrottleStop part of the setup file' {
             $d = $good | ConvertFrom-Json
             $d.items.throttlestop.values | Add-Member -NotePropertyName $k -NotePropertyValue $cases[$k] -Force
             $d | ConvertTo-Json -Depth 10 | Set-Content $script:file -Encoding ASCII
-            Assert-Equal (Get-SetupPreview $script:file).code 'msg.setup.outOfRange' $k
+            Assert-Equal (Get-SetupPreview $script:file).data.items[0].problem 'msg.setup.outOfRange' $k
+            Assert-Equal (Invoke-SetupApply $script:file -Untested).code 'msg.setup.outOfRange' $k
         }
     }
 

@@ -6,6 +6,8 @@ Describe 'GPU and Windows settings parts of the setup file' {
 
         function Enter-Sandbox {
             $script:dir = New-Sandbox
+            $script:TsTask = { $false }
+            $script:TsTaskRemove = { $script:events += 'task removed' }
             $script:TsDir = $script:dir
             $script:LegionFile = Join-Path $script:dir 'no-godmode.json'
             $script:SetupDataDir = Join-Path $script:dir 'data'
@@ -73,7 +75,8 @@ Describe 'GPU and Windows settings parts of the setup file' {
         foreach ($c in { param($d) $d.items.gpu.targetMHz = 2400 }, { param($d) $d.items.tweaks.ids = @('a', 'evil') }) {
             $d = $good | ConvertFrom-Json; & $c $d
             $d | ConvertTo-Json -Depth 10 | Set-Content $script:file -Encoding ASCII
-            Assert-Equal (Get-SetupPreview $script:file).code 'msg.setup.outOfRange' "$c"
+            Assert-Equal @((Get-SetupPreview $script:file).data.items | Where-Object { $_.problem -eq 'msg.setup.outOfRange' }).Count 1 "$c"
+            Assert-Equal (Invoke-SetupApply $script:file -Gpu -Risky).code 'msg.setup.outOfRange' "$c"
         }
     }
 

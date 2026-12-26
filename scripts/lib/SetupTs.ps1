@@ -8,6 +8,15 @@ $script:TsStop = { param($process) $process | Stop-Process -Force; Start-Sleep -
 $script:TsStart = { param($exe) Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) }
 $script:TsHypervisor = { [bool](Get-CimInstance Win32_ComputerSystem).HypervisorPresent }
 $script:TsDisableVbs = { Disable-Vbs }
+$script:TsTaskName = ''                              # set by Steps.ps1
+# without the autostart task a restored undervolt would not load after the restart; returns $true when it was added
+$script:TsTask = { param($dir)
+    if (Get-ScheduledTask -TaskName $script:TsTaskName -ErrorAction SilentlyContinue) { return $false }
+    $null = Register-ThrottleStopTask $dir $script:TsTaskName
+    Start-ScheduledTask -TaskName $script:TsTaskName
+    return $true
+}
+$script:TsTaskRemove = { Unregister-ScheduledTask -TaskName $script:TsTaskName -Confirm:$false -ErrorAction SilentlyContinue }
 
 # ---------------------------------------------------------------- pure helpers (unit tested)
 
@@ -178,7 +187,13 @@ function Invoke-TsApply($Item, $Consent) {
             if ($before) { [IO.File]::WriteAllBytes($ini, $before) } else { Remove-Item -LiteralPath $ini -Force -ErrorAction SilentlyContinue }
             Stop-Setup 'tsWriteFailed'
         } finally { Remove-Item -LiteralPath $wanted -Force -ErrorAction SilentlyContinue }
-        @{ ini = $ini; existed = $existed; changed = [bool]$edited; values = $Item.values } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Get-TsJournalPath) -Encoding ASCII
+        $journal = @{ ini = $ini; existed = $existed; changed = [bool]$edited; values = $Item.values; taskAdded = [bool]$old.taskAdded }
+        $journal | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Get-TsJournalPath) -Encoding ASCII
+    }
+    if (@(& $script:TsTask $script:TsDir) -contains $true) {       # after the restart of ThrottleStop, so it is not started twice
+        $journal = Read-TsJournal
+        $journal.taskAdded = $true
+        $journal | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Get-TsJournalPath) -Encoding ASCII
     }
     if (& $script:TsHypervisor) { $null = & $script:TsDisableVbs; return $true }
     return $false
@@ -193,6 +208,7 @@ function Invoke-TsRevert($Consent) {
     $script:TsDir = Split-Path -Parent (Read-TsJournal).ini      # the folder that was written, even if another one is in use now
     Invoke-WithTsStopped {
         $old = Read-TsJournal
+        if ($old.taskAdded) { $null = & $script:TsTaskRemove }
         if ($old.existed) { Copy-Item -LiteralPath (Get-TsBackupPath) -Destination (Get-TsIni) -Force }
         else { Remove-Item -LiteralPath (Get-TsIni) -Force -ErrorAction SilentlyContinue }
         Remove-Item -LiteralPath (Get-TsBackupPath), (Get-TsJournalPath) -Force -ErrorAction SilentlyContinue

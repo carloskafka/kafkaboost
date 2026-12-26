@@ -18,7 +18,7 @@ function sandbox() {
     runImport: async (items) => { calls.push('install ' + items.length); return { ok: true }; }
   };
   const flow = createSetupFlow({
-    fs, settings, undoFile: path.join(dir, 'undo.json'),
+    fs, settings, undoFile: path.join(dir, 'undo.json'), lastFile: path.join(dir, 'last.json'),
     runStep: async (step, opts = {}) => {
       calls.push(step + (opts.setupItems ? ' ' + opts.setupItems : ''));
       if (step === 'setup-export') { fs.writeFileSync(opts.setupFile, '\uFEFF' + JSON.stringify({ items: { legion: {} } })); return { ok: true, code: 'msg.setup.exported', data: { items: ['legion'] } }; }
@@ -116,4 +116,14 @@ test('a refusal that carries data still changes nothing', async () => {
   assert.strictEqual((await s.flow.apply({ setupInstall: true })).code, 'msg.gpu.applyFailed');
   assert.strictEqual(s.settings.get().theme, 'light');
   assert.deepStrictEqual(s.calls, ['setup-apply legion']);
+});
+
+test('remembers the opened file, so a restore can continue after a restart', async () => {
+  const s = sandbox();
+  assert.strictEqual(s.flow.last(), null);
+  await s.flow.exportTo(s.file);
+  await s.flow.open(s.file);
+  assert.strictEqual(s.flow.last(), s.file);
+  await s.flow.apply({ setupInstall: true });
+  assert.strictEqual(s.flow.last(), null);
 });

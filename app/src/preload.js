@@ -58,6 +58,8 @@ contextBridge.exposeInMainWorld('kb', {
     exportFile: () => ipcRenderer.invoke('setup:export'),
     open: () => ipcRenderer.invoke('setup:open'),
     apply: (opts) => ipcRenderer.invoke('setup:apply', opts),
+    last: () => ipcRenderer.invoke('setup:last'),
+    reopen: () => ipcRenderer.invoke('setup:reopen'),
     undo: (opts) => ipcRenderer.invoke('setup:undo', opts)
   },
   sensors: {

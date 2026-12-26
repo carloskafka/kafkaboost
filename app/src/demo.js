@@ -323,18 +323,19 @@ function gpuStep(step, opts) {
 }
 
 // Setup backup & restore (demo): no file, no Legion Toolkit, no ThrottleStop. The refusals mirror scripts/lib/SetupRun.ps1.
-function resetSetup() { state.setup = { running: true, vbs: true, canUndo: false }; }
+function resetSetup() { state.setup = { running: true, vbs: true, canUndo: false, opened: false, toolMissing: false }; }
 resetSetup();
 function setupStep(step, opts) {
   const s = state.setup;
   const res = (ok, name, data) => ({ logs: [], res: { ok, code: 'msg.setup.' + name, args: {}, message: 'demo', data: data || null } });
   if (step === 'setup-export') return res(true, 'exported', { items: ['legion', 'throttlestop', 'gpu', 'tweaks', 'app', 'apps'] });
   if (step === 'setup-preview') {
+    s.opened = true;
     return res(true, 'preview', { createdAt: '2026-12-26T12:00:00', items: [
       { id: 'legion', problem: null, untested: false, rows: [
         { key: 'CPULongTermPowerLimit', current: '70', new: '65' }, { key: 'CPUShortTermPowerLimit', current: '119', new: '85' },
         { key: 'CPUTemperatureLimit', current: '97', new: '90' }, { key: 'fan', current: '1 2 3 4 5 6 7 8 9 10', new: '1 2 3 4 5 6 7 9 9 10' }] },
-      { id: 'throttlestop', problem: null, untested: true, rows: [
+      { id: 'throttlestop', problem: s.toolMissing ? 'msg.setup.noThrottleStop' : null, untested: true, rows: [
         { key: 'FIVRVoltage00', current: '0 mV', new: '-99.6 mV' }, { key: 'PowerLimitEAX0', current: '157 W', new: '65 W' }] },
       { id: 'gpu', problem: null, untested: false, rows: [{ key: 'curve', current: '-', new: '1950 MHz / 799 mV' }, { key: 'startup', current: 'false', new: 'true' }] },
       { id: 'tweaks', problem: null, untested: false, rows: [{ key: 'fast-startup-off', current: 'inactive', new: 'active' }] },
