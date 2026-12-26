@@ -176,16 +176,19 @@ test('MVP2-F09 every GPU text exists in both languages, including every code the
   assert.match(dicts.en['msg.gpu.badBackup'], /\{detail\}[\s\S]*\{backup\}/, args.backup);
 });
 
-test('MVP2-F10 start with Windows is off by default and asks once before turning on', async () => {
+test('MVP2-F10 start with Windows is off by default and asks twice before turning on', async () => {
   assert.equal(G.pageModel(INSTALLED, READY).startupOn, false);
   assert.equal(G.pageModel({ ...INSTALLED, startup: true }, READY).startupOn, true);
   const on = fakes();
   await G.setStartup(true, on);
-  assert.deepEqual(on.asked, ['startup']);
+  assert.deepEqual(on.asked, ['startup', 'startupFinal']);
   assert.deepEqual(on.ran, [['gpu-startup', { mode: 'on', allowRisky: true }]]);
   const no = fakes([], { startup: false });
   assert.equal(await G.setStartup(true, no), null);
   assert.equal(no.ran.length, 0);
+  const second = fakes([], { startupFinal: false });
+  assert.equal(await G.setStartup(true, second), null);
+  assert.equal(second.ran.length, 0);
   const off = fakes();
   await G.setStartup(false, off);
   assert.deepEqual([off.asked, off.ran], [[], [['gpu-startup', { mode: 'off' }]]]);

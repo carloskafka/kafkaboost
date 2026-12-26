@@ -596,11 +596,17 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     await click('#gpuStartup'); await sleep(300);
     check('turning on start with Windows asks first', (await dialog()).includes('Start with Windows'), await dialog());
     await answer(true);
+    check('turning it on asks a second time', (await dialog()) === 'Confirm start with Windows' && !demo.state.gpu.startup, await dialog());
+    await answer(true);
     check('the switch is on after the confirmation', demo.state.gpu.startup && await ticked('gpuStartup'));
     check('the result of an action is scrolled into view', await js(win, "(()=>{const r=document.getElementById('gpuResult').getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=window.innerHeight})()"), await js(win, "JSON.stringify([document.getElementById('gpuResult').getBoundingClientRect().top, window.innerHeight])"));
     await click('#gpuRollback'); await sleep(300); await answer(true); await answer(true); await sleep(600);
     check('rollback restores the profile and removes the startup task', demo.state.gpu.profile === 'stock' && !demo.state.gpu.startup && !(await ticked('gpuStartup')) && (await q('#gpuResult')).includes('restored'), await q('#gpuResult'));
 
+    await click('#gpuPreview'); await sleep(900); await click('#gpuTuningOff'); await sleep(200);
+    await click('#backFromGpu'); await sleep(400); await click('#openGpu'); await sleep(50);
+    check('coming back to the page clears the tick and turns apply off at once', !(await ticked('gpuTuningOff')) && await dis('gpuApply'));
+    await sleep(900);
     const language = settings.get().language;
     await click('[data-view=settings]'); await sleep(300); await setVal('langSel', 'pt-BR'); await sleep(700);
     await click('[data-view=optimizations]'); await sleep(400); await click('#openGpu'); await sleep(900);

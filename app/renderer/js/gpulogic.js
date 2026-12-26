@@ -84,7 +84,7 @@
 
   async function setStartup(enable, { run, confirm }) {
     if (!enable) return run('gpu-startup', { mode: 'off' });
-    if (!(await confirm('startup'))) return null;
+    if (!(await confirm('startup')) || !(await confirm('startupFinal'))) return null;
     return run('gpu-startup', { mode: 'on', allowRisky: true });
   }
 

@@ -104,7 +104,7 @@
 
   const install = () => act(() => L.installAfterburner({ confirm, install: (ref) => window.kb.apps.install(ref), reload: load }));
 
-  KB.registerView('gpu', { onShow() { forgetPreview(); KB.showResult($('gpuResult'), '', ''); load(); } });
+  KB.registerView('gpu', { onShow() { forgetPreview(); render(); KB.showResult($('gpuResult'), '', ''); load(); } });
   document.addEventListener('DOMContentLoaded', () => {
     $('openGpu').addEventListener('click', () => KB.showView('gpu'));
     $('backFromGpu').addEventListener('click', () => KB.showView('optimizations'));
@@ -112,7 +112,7 @@
     $('gpuTuningOff').addEventListener('change', render);
     $('gpuInstall').addEventListener('click', install);
     $('gpuPreview').addEventListener('click', preview);
-    $('gpuApply').addEventListener('click', () => changeCurve(L.applyCurve));
+    $('gpuApply').addEventListener('click', () => { if ($('gpuTuningOff').checked) changeCurve(L.applyCurve); });
     $('gpuRollback').addEventListener('click', () => changeCurve(L.rollback));
     $('gpuStartup').addEventListener('change', () => { const enable = $('gpuStartup').checked; act(() => L.setStartup(enable, { run, confirm })); });
   });
