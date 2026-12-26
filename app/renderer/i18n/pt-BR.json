@@ -479,6 +479,7 @@
   "msg.restore.skipped": "O Windows não criou um novo ponto: ele permite um a cada 24 horas, ou a Proteção do Sistema está desligada.",
   "msg.restore.failed": "Não foi possível criar o ponto de restauração.",
   "msg.restore.opened": "Restauração do Sistema do Windows aberta.",
+  "apps.installedCount": "Instalados ({count})",
   "apps.kicker": "Apps",
   "apps.title": "Instalar e remover apps",
   "apps.intro": "Uma lista curta de apps populares, instalados com o gerenciador de pacotes do seu sistema. Nada vem embutido e nada roda sem um clique.",

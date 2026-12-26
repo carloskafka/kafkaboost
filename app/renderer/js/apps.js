@@ -4,7 +4,7 @@
 // fixed list. The page never builds commands: it only sends catalog ids or ids from search results to the main process.
 (function () {
   const { $, t } = KB;
-  const ALL = 'all';
+  const ALL = 'all', INSTALLED = 'installed';
   let info = null, apps = [], cat = ALL, busy = false, loaded = false, bloat = [];
   const pending = new Set();                      // app ids with an install/remove in progress
 
@@ -21,9 +21,9 @@
   // ---- catalog ----------------------------------------------------------------------------------------------------
   function renderChips() {
     const host = $('appsChips'); host.textContent = '';
-    [ALL, ...new Set(apps.map((a) => a.category))].forEach((c) => {
+    [ALL, INSTALLED, ...new Set(apps.map((a) => a.category))].forEach((c) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'chip-btn' + (c === cat ? ' active' : '');
-      b.dataset.cat = c; b.textContent = t(`apps.cat.${c}`); b.addEventListener('click', () => { cat = c; render(); });
+      b.dataset.cat = c; b.textContent = c === INSTALLED ? t('apps.installedCount', { count: apps.filter((a) => a.installed).length }) : t(`apps.cat.${c}`); b.addEventListener('click', () => { cat = c; render(); });
       host.appendChild(b);
     });
   }
@@ -56,7 +56,8 @@
     if (none) { $('appsNone').textContent = t(`apps.none.${(info && info.platform) || 'linux'}`); return; }
     renderChips();
     const grid = $('appsGrid'); grid.textContent = '';
-    apps.filter((a) => cat === ALL || a.category === cat).forEach((a) => grid.appendChild(card(a)));
+    apps.filter((a) => cat === ALL || (cat === INSTALLED ? a.installed : a.category === cat))
+      .sort((a, b) => Number(b.installed) - Number(a.installed)).forEach((a) => grid.appendChild(card(a)));
   }
 
   async function load() {

@@ -479,6 +479,7 @@
   "msg.restore.skipped": "Windows did not create a new point: it allows one every 24 hours, or System Protection is off.",
   "msg.restore.failed": "Could not create the restore point.",
   "msg.restore.opened": "Windows System Restore opened.",
+  "apps.installedCount": "Installed ({count})",
   "apps.kicker": "Apps",
   "apps.title": "Install and remove apps",
   "apps.intro": "A short list of popular apps, installed with your system's own package manager. Nothing is bundled and nothing runs without a click.",
