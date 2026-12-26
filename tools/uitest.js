@@ -16,7 +16,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   const results = [];
   const check = (name, ok, detail) => results.push({ name, ok: !!ok, detail: detail === undefined ? '' : String(detail) });
   const q = (sel) => js(win, `(()=>{const e=document.querySelector(${JSON.stringify(sel)});return e?e.textContent.trim():null})()`);
-  const visible = (id) => js(win, `(()=>{const e=document.getElementById(${JSON.stringify(id)});return !!e && !e.hidden})()`);
+  const visible = (id) => js(win, `(()=>{const e=document.getElementById(${JSON.stringify(id)});return !!e && e.checkVisibility()})()`);
   const click = (sel) => js(win, `document.querySelector(${JSON.stringify(sel)}).click()`);
   const setVal = (id, v) => js(win, `(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
   await js(win, 'window.confirm = () => true; 0');                      // the Reset button asks first
@@ -63,6 +63,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('the Windows bloatware remover is hidden on Linux', !(await visible('bloatCard')));
     await click('[data-view=health]'); await sleep(400);
     check('Dashboard shows basic system info', (await q('#heroTitle')).length > 0, await q('#heroTitle'));
+    await click('.tab[data-view=analysis]'); await sleep(600);
     check('Dashboard hardware cards: CPU, memory, system (no live tiles, no level)', (await js(win, "document.querySelectorAll('.hw-card').length")) === 3 && !(await visible('tiles')) && !(await visible('optLevel')) && !(await visible('tilesNotice')) && !(await visible('sessCard')) && !(await visible('advCard')));
     return finish();
   }
@@ -88,10 +89,10 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
 
   await setVal('langSel', 'pt-BR'); await sleep(700);
   check('language: Portuguese saved', settings.get().language === 'pt-BR');
-  check('language: sidebar is translated', (await q('[data-view=health] span:last-child')) === 'Início', await q('[data-view=health] span:last-child'));
+  check('language: sidebar is translated', (await q('[data-view=health] span[data-i18n]')) === 'Início', await q('[data-view=health] span[data-i18n]'));
   check('language: Settings page is translated', (await q('#settings h1')) === 'Preferências', await q('#settings h1'));
   await setVal('langSel', 'en'); await sleep(700);
-  check('language: back to English', (await q('[data-view=health] span:last-child')) === 'Home');
+  check('language: back to English', (await q('[data-view=health] span[data-i18n]')) === 'Home');
 
   await click('#sCloseToTray'); await sleep(300);
   check('toggle: close-to-tray off is saved', settings.get().closeToTray === false);
@@ -149,8 +150,12 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   const tt0 = await tileTemp(); let tt1 = tt0;
   await until(async () => (tt1 = await tileTemp()) !== tt0);
   check('the live tiles refresh by themselves', tt1 !== tt0, tt0 + ' -> ' + tt1 + ' | hidden=' + await js(win, 'document.hidden') + ' focus=' + await js(win, 'document.hasFocus()'));
+  check('Home badges the number of problems', (await js(win, "(()=>{const b=document.getElementById('homeBadge');return b.hidden===!document.querySelector('#checks .check-row:not(.info)')})()")));
+  await click('.tab[data-view=analysis]'); await sleep(900);
+  check('This PC shows the hardware and what the tuning needs', await visible('hwCards') && await visible('needsCard'));
   check('hardware cards: CPU, graphics, memory, storage, system', (await js(win, "document.querySelectorAll('.hw-card').length")) === 5 && (await q('.hw-card:nth-child(2)')).includes('RTX 4090') && (await q('.hw-card:nth-child(4)')).includes('NVMe') && (await q('.hw-card:nth-child(4)')).includes('1 TB'), await js(win, "[...document.querySelectorAll('.hw-card h3')].map((e) => e.textContent).join('|')"));
   check('no serial number on the hardware cards', !/serial/i.test(await js(win, "document.getElementById('hwCards').textContent")));
+  await click('[data-view=health]'); await sleep(600);
   await waitFor("/%$/.test(document.getElementById('levelPct').textContent)");
   const pct0 = await q('#levelPct');
   check('optimization level shows a percentage, "X of Y" and the formula', /^\d+%$/.test(pct0) && /\d+ of \d+ recommended tweaks active/.test(await q('#levelLine')) && (await q('#levelFormula')).includes('÷'), pct0 + ' | ' + await q('#levelLine'));
@@ -401,6 +406,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
 
   // HWiNFO on demand (Dashboard card; demo: nothing is downloaded or started)
   await click('[data-view=health]'); await sleep(1500);
+  await js(win, "document.getElementById('hwFold').open = true; 0");
   check('Dashboard has the live telemetry source card, HWiNFO not installed', await visible('hwCard') && (await q('#hwStatus')).includes('not on this PC'), await q('#hwStatus'));
   check('only "Check what will be downloaded" is offered at first', await visible('hwCheck') && !(await visible('hwGet')) && !(await visible('hwGetBtn')) && !(await visible('hwStart')) && !(await visible('hwStop')));
   await click('#hwCheck'); await sleep(900);

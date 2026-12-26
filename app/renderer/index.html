@@ -20,7 +20,7 @@
       </div>
 
       <nav class="nav" aria-label="Sections" id="nav">
-        <button class="nav-btn active" type="button" data-view="health" data-group="home"><span class="nav-ic" aria-hidden="true">♥</span><span data-i18n="nav.home">Home</span></button>
+        <button class="nav-btn active" type="button" data-view="health" data-group="home"><span class="nav-ic" aria-hidden="true">♥</span><span data-i18n="nav.home">Home</span><span id="homeBadge" class="nav-badge" hidden></span></button>
         <button class="nav-btn" type="button" data-view="optimizations" data-group="tune"><span class="nav-ic" aria-hidden="true">✦</span><span data-i18n="nav.tune">Tune</span></button>
         <ol id="stepper" class="stepper" hidden></ol>
         <button class="nav-btn" type="button" data-view="sensors" data-group="monitor"><span class="nav-ic" aria-hidden="true">≈</span><span data-i18n="nav.monitor">Monitor</span></button>
@@ -95,13 +95,17 @@
             <button id="check" class="btn" type="button" data-i18n="common.checkAgain">Check again</button>
             <button id="fix" class="btn primary" type="button" hidden data-i18n="common.fixIt">Fix it</button>
           </div>
+        <div id="healthCard" class="health-card">
+          <ul id="checks" class="checks"></ul>
+          <label id="vbsAllow" class="check" hidden><input type="checkbox" id="vbsAllowBox"><span data-i18n="dashboard.vbsAllow"></span></label>
+          <details id="passedBox" hidden><summary id="passedSummary"></summary><ul id="checksOk" class="checks"></ul></details>
+          <pre id="healthLog" class="log" hidden></pre>
         </div>
-
-        <div id="updateNote" class="result warn" hidden></div>
+        </div>
 
         <div id="tiles" class="tiles" hidden>
           <div class="tile"><div class="tile-v" id="tTemp">–</div><div class="tile-l" data-i18n="dashboard.tile.temp">CPU package</div></div>
-          <div class="tile"><div class="tile-v" id="tClock">–</div><div class="tile-l" data-i18n="dashboard.tile.clock">Highest P-core clock</div></div>
+          <div class="tile"><div class="tile-v" id="tClock">–</div><div class="tile-l" data-i18n="dashboard.tile.clock">Highest P-core clock</div><div id="tClockCap" hidden><progress id="tClockBar" class="tile-bar"></progress><div id="tClockCapText" class="tile-l"></div></div></div>
           <div class="tile"><div class="tile-v" id="tPower">–</div><div class="tile-l" data-i18n="dashboard.tile.power">Package power</div></div>
         </div>
         <div id="tilesNotice" class="result warn tiles-notice" hidden>
@@ -122,15 +126,14 @@
               <p id="levelLine"></p>
             </div>
           </div>
-          <p id="levelFormula" class="muted"></p>
+          <details><summary data-i18n="dashboard.level.how"></summary><p id="levelFormula" class="muted"></p></details>
           <div id="levelResult" class="result" hidden></div>
           <div class="clean-foot"><span class="muted" data-i18n="dashboard.level.note"></span>
-            <button id="applyReco" class="btn primary" type="button" data-i18n="tweaks.recommended" disabled></button>
+            <button id="applyReco" class="btn" type="button" data-i18n="dashboard.level.review" disabled></button>
           </div>
         </div>
 
-        <div id="hwCards" class="hw-cards" hidden></div>
-
+        <details id="hwFold" class="fold"><summary id="hwFoldSummary"></summary>
         <div id="hwCard" class="card" hidden>
           <h2 class="h2" data-i18n="hwinfo.title"></h2>
           <p id="hwStatus"></p>
@@ -153,13 +156,7 @@
               <button id="hwStop" class="btn" type="button" data-i18n="hwinfo.stop" hidden></button>
             </span></div>
         </div>
-
-        <div class="card">
-          <h2 class="h2" data-i18n="dashboard.checksTitle">What I checked</h2>
-          <ul id="checks" class="checks"></ul>
-          <label id="vbsAllow" class="check" hidden><input type="checkbox" id="vbsAllowBox"><span data-i18n="dashboard.vbsAllow"></span></label>
-          <pre id="healthLog" class="log" hidden></pre>
-        </div>
+        </details>
 
       </section>
 
@@ -174,7 +171,8 @@
           <button id="analyze" class="btn" type="button" data-i18n="analysis.button">Analyze again</button>
         </div>
         <div id="analysisResult" class="result" hidden></div>
-        <div class="card"><dl id="specs" class="specs"></dl></div>
+        <div id="hwCards" class="hw-cards" hidden></div>
+        <div id="needsCard" class="card"><h2 class="h2" data-i18n="analysis.needs"></h2><dl id="specs" class="specs"></dl></div>
       </section>
 
       <!-- ===== Optimizations ===== -->

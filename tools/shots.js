@@ -29,7 +29,7 @@ async function run({ win, dir, shot, js, sleep, demo, settings, PLATFORM }) {
     const top = "document.getElementById('hero').scrollIntoView({ block: 'start' }); 0";
     await click('[data-view=health]'); await until("!document.getElementById('hwCard').hidden && !document.getElementById('hwCheck').hidden"); await sleep(900);
     await click('#hwCheck'); await until("!document.getElementById('hwGet').hidden"); await sleep(300);
-    await js(win, "document.getElementById('hwCard').scrollIntoView({ block: 'center' }); 0"); await sleep(300); await shot(win, out('hwinfo-consent'));
+    await js(win, "document.getElementById('hwFold').open = true; document.getElementById('hwCard').scrollIntoView({ block: 'center' }); 0"); await sleep(300); await shot(win, out('hwinfo-consent'));
     await click('#hwConsent'); await sleep(200); await click('#hwGetBtn'); await until("!document.getElementById('hwStart').hidden"); await sleep(300);
     await click('#hwStart'); await until("!document.getElementById('hwStop').hidden"); await sleep(300);
     await js(win, top); await click('#check'); await sleep(1000);

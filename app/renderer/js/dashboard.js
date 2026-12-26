@@ -22,18 +22,22 @@
     const when = h.checkedAt ? ' · ' + t('dashboard.checked', { time: h.checkedAt.replace('T', ' ').slice(0, 16) }) : '';
     setText($('heroSub'), (h.windows || '') + when);
 
-    const upd = (h.checks || []).find((c) => c.id === 'windows' && !c.ok);
-    $('updateNote').hidden = !upd; if (upd) setText($('updateNote'), '🛈  ' + KB.checkDetail(upd));
-
-    const ul = $('checks'); ul.textContent = '';
+    // what needs attention is listed under the verdict; what passed is folded into one line
+    const ul = $('checks'); ul.textContent = ''; const passed = $('checksOk'); passed.textContent = '';
+    $('healthCard').hidden = false;
     (h.checks || []).forEach((c) => {
       const li = document.createElement('li'); li.className = 'check-row ' + (c.ok ? 'ok' : (c.severity === 'info' ? 'info' : c.severity === 'warn' ? 'warn' : 'fail'));
       const ic = document.createElement('span'); ic.className = 'check-ic'; ic.textContent = c.ok ? '✓' : (c.severity === 'info' ? 'i' : '!');
       const body = document.createElement('div');
       const name = document.createElement('div'); name.className = 'check-name'; name.textContent = checkName(c);
       const det = document.createElement('div'); det.className = 'check-detail'; det.textContent = KB.checkDetail(c);
-      body.append(name, det); li.append(ic, body); ul.append(li);
+      body.append(name, det); li.append(ic, body); (c.ok ? passed : ul).append(li);
     });
+    $('passedBox').hidden = !passed.childElementCount;
+    setText($('passedSummary'), t('dashboard.passed', { count: passed.childElementCount, names: (h.checks || []).filter((c) => c.ok).map(checkName).join(' · ') }));
+    const problems = (h.checks || []).filter((c) => !c.ok && c.severity !== 'info').length;
+    $('homeBadge').hidden = !problems; setText($('homeBadge'), String(problems));
+    renderClockCap();
 
     const fixable = (h.checks || []).some((c) => !c.ok && c.fix);
     $('fix').hidden = !(fixable && h.verdict !== 'ok');
@@ -43,6 +47,22 @@
     renderLevel();
   }
 
+  // The only limit the app knows for a live value is the boost cap the health check read from the tuning.
+  function renderClockCap() {
+    const c = ((KB.state.health && KB.state.health.checks) || []).find((x) => x.id === 'cap' && x.args && x.args.cap);
+    const mhz = live && live.pClockMaxMHz;
+    $('tClockCap').hidden = !(c && mhz);
+    if (!c || !mhz) return;
+    $('tClockBar').max = c.args.cap; $('tClockBar').value = Math.min(mhz, c.args.cap);
+    setText($('tClockCapText'), t(mhz > c.args.cap ? 'dashboard.tile.capAbove' : 'dashboard.tile.cap', { cap: (c.args.cap / 1000).toFixed(1) }));
+  }
+
+  function renderSource() {
+    const d = KB.hwinfoData;
+    setText($('hwFoldSummary'), t(!d ? 'dashboard.sensorSource' : d.running ? 'dashboard.source.running' : d.installed ? 'dashboard.source.stopped' : 'dashboard.source.missing'));
+  }
+
+  let shownNotice = '';
   let healthFromCache = false;        // the verdict on screen is the last check, shown while the real one runs
   async function runHealth() {
     $('check').disabled = true; $('fix').disabled = true;
@@ -79,6 +99,10 @@
     const n = L.tilesNotice(reading, !!(KB.state.info && KB.state.info.isAdmin), KB.hwinfoData || null, { iniConsent: $('tilesIniBox').checked, busy: noticeBusy || (KB.hwinfoBusy ? KB.hwinfoBusy() : false) });
     $('tilesNotice').hidden = !n.key;
     if (n.key) setText($('tilesNoticeText'), t(n.key));
+    // open the source card once when a problem appears; the user can close it again
+    if (n.key && !shownNotice) $('hwFold').open = true;
+    shownNotice = n.key || '';
+    renderClockCap(); renderSource();
     $('tilesRestart').hidden = !n.restart;
     $('tilesStart').hidden = !n.start; $('tilesStart').disabled = !n.startEnabled;
     $('tilesIniRow').hidden = !n.iniOption;
@@ -201,13 +225,16 @@
     const i = KB.state.info;
     $('hero').className = 'hero ok'; setText($('heroIcon'), '✓');
     setText($('heroTitle'), i.osName); setText($('heroSub'), `${i.osRelease} · ${i.arch} · ${i.cpu}`);
-    $('check').hidden = true; $('fix').hidden = true; $('tiles').hidden = true; $('updateNote').hidden = true;
+    $('check').hidden = true; $('fix').hidden = true; $('tiles').hidden = true; $('hwFold').hidden = true;
     $('tilesNotice').hidden = true; $('tilesWhen').hidden = true; $('optLevel').hidden = true;
-    $('checks').textContent = '';
+    $('checks').textContent = ''; $('healthCard').hidden = true;
     renderHardware();
   }
 
   KB.runHealth = runHealth;
+  // the hardware cards live on Home > This PC (analysis.js asks for them there)
+  KB.setHardware = (data) => { hw = data; KB.state.hardware = data; renderHardware(); renderLevel(); };
+  KB.showHardware = () => (KB.featureOn('optimizations') ? loadHardware() : renderHardware());
   KB.registerView('health', {
     onShow() {
       if (!KB.featureOn('optimizations')) { renderBasic(); return; }
@@ -229,11 +256,11 @@
     $('tilesRestart').addEventListener('click', () => window.kb.relaunchAdmin());
     $('tilesStart').addEventListener('click', startFromNotice);
     $('tilesIniBox').addEventListener('change', renderTiles);
-    document.addEventListener('kb:hwinfo', renderTiles);
+    document.addEventListener('kb:hwinfo', () => { renderTiles(); renderSource(); });
     window.kb.onLog((step, line) => { if (step === 'fix') { const log = $('healthLog'); log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; } });
     // a hidden window (closed to the tray) must not keep reading; coming back resumes
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(tTimer); else if (tActive) startTelemetry(); });
     // re-render with the new language
-    KB.onSettingsChanged(() => { if (KB.state.health) renderHealth(KB.state.health); renderTiles(); renderLevel(); renderHardware(); });
+    KB.onSettingsChanged(() => { if (KB.state.health) renderHealth(KB.state.health); renderTiles(); renderSource(); renderLevel(); renderHardware(); });
   });
 })();
