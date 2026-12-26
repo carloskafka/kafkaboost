@@ -16,6 +16,15 @@
   let track = new Map();                              // sensor key -> { min, max } seen by this page
   let trackSince = new Date();
   let expanded = new Set();                           // hardware keys with "Show all" on
+  const opened = new Set();                           // hardware keys with "All readings" open
+  let heads = new Map();                              // key -> big numbers of the summary
+  const HEADLINE = ['Temperature', 'Power', 'Clock', 'Load', 'Fan', 'Data', 'Level'];
+
+  // up to four numbers per part: one of each kind that matters; a part that only has fans shows its fans
+  function headline(types) {
+    const picked = HEADLINE.map((n) => types.find((ty) => ty.type === n)).filter(Boolean).map((ty) => ty.all[0]).slice(0, 4);
+    return picked.length === 1 ? types.find((ty) => ty.all[0] === picked[0]).all.slice(0, 4) : picked;
+  }
   let sig = '', cells = new Map();                    // structure signature of what is drawn, and key -> value cells for in-place updates
 
   const tr = (key, fallback) => (KB.dict[key] ?? KB.fallback[key]) !== undefined ? t(key) : fallback;
@@ -110,6 +119,7 @@
   function updateControls() {
     $('sensorsPause').textContent = paused ? t('sensors.resume') : t('sensors.pause');
     $('sensorsDemo').hidden = !(data && data.demo);
+    $('sensorsTools').hidden = !data;
   }
 
   function status() {
@@ -126,6 +136,12 @@
   }
 
   function fill(s) {
+    const big = heads.get(s.key);
+    if (big) {
+      const lv = s.type === 'Temperature' ? L.tempLevel(s.value) : 'ok';
+      big.textContent = L.formatValue(s.value, s.unit, locale()) + (lv === 'ok' ? '' : ' · ' + t(`sensors.level.${lv}`));
+      big.parentElement.className = 'shl' + (lv === 'ok' ? '' : ' t-' + lv);
+    }
     const c = cells.get(s.key); if (!c) return;
     const tk = track.get(s.key) || { min: s.value, max: s.value };
     const level = s.type === 'Temperature' ? L.tempLevel(s.value) : 'ok';
@@ -147,25 +163,35 @@
     }
     const newSig = KB.lang + '#' + plan.map((p) => p.hk + (p.open ? '+' : '')).join(';') + '#' + visibleRows.join('\n');
     if (newSig === sig) { plan.forEach((p) => p.types.forEach((ty) => ty.shown.forEach(fill))); return; }
-    sig = newSig; cells = new Map();
+    sig = newSig; cells = new Map(); heads = new Map();
     const host = $('sensorsGroups'); host.textContent = '';
-    let lastGroup = '';
+    let lastGroup = '', box = null;
     for (const p of plan) {
-      if (p.g.id !== lastGroup) { lastGroup = p.g.id; host.append(el('h2', 'h2 sensors-group', t(`sensors.group.${p.g.id}`))); }
+      if (p.g.id !== lastGroup) {
+        lastGroup = p.g.id; box = el('div', 'sgroup sgroup-' + p.g.id);
+        box.append(el('h2', 'h2 sensors-group', t(`sensors.group.${p.g.id}`))); host.append(box);
+      }
       const card = el('article', 'card sensor-card'); card.dataset.hw = p.hk;
       const head = el('div', 'sensor-head'); head.append(el('h3', '', p.h.name)); card.append(head);
-      const cols = el('div', 'srow shead'); cols.append(el('span', 'sname', ''), el('span', 'sval', t('sensors.col.value')), el('span', 'smin', t('sensors.col.min')), el('span', 'smax', t('sensors.col.max'))); card.append(cols);
+      const big = el('div', 'shl-row');
+      for (const s of headline(p.types)) { const d = el('div', 'shl'); const v = el('b', ''); d.append(el('span', 'muted', s.name), v); big.append(d); heads.set(s.key, v); }
+      card.append(big);
+      const all = el('details', 'sensor-all'); all.open = opened.has(p.hk);
+      all.addEventListener('toggle', () => { if (all.open) opened.add(p.hk); else opened.delete(p.hk); });
+      all.append(el('summary', '', t('sensors.all'))); card.append(all);
+      const cols = el('div', 'srow shead'); cols.append(el('span', 'sname', ''), el('span', 'sval', t('sensors.col.value')), el('span', 'smin', t('sensors.col.min')), el('span', 'smax', t('sensors.col.max'))); all.append(cols);
       for (const ty of p.types) {
-        card.append(el('div', 'sensor-type', typeLabel(ty.type)));
-        for (const s of ty.shown) { const row = el('div', 'srow'); row.dataset.type = s.type; cellsFor(s, row); card.append(row); fill(s); }
+        all.append(el('div', 'sensor-type', typeLabel(ty.type)));
+        for (const s of ty.shown) { const row = el('div', 'srow'); row.dataset.type = s.type; cellsFor(s, row); all.append(row); fill(s); }
       }
+      headline(p.types).forEach(fill);
       if (p.long) {
         const total = p.types.reduce((n, ty) => n + ty.all.length, 0);
         const b = el('button', 'btn small', p.open ? t('sensors.less') : t('sensors.more', { count: total })); b.type = 'button';
         b.addEventListener('click', () => { if (expanded.has(p.hk)) expanded.delete(p.hk); else expanded.add(p.hk); sig = ''; render(); });
-        card.append(b);
+        all.append(b);
       }
-      host.append(card);
+      box.append(card);
     }
   }
 

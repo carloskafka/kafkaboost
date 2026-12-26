@@ -410,3 +410,20 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 #rammapLast { margin-top: 10px; }
 #rammapActions .clean-row { padding: 8px 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; cursor: default; }
 #rammapActions .grow { flex: 1; }
+
+/* ---- Live sensors: a summary per part, every reading one click away ---- */
+.sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
+.sgroup { min-width: 0; grid-column: span 1; }
+.sgroup-cpu, .sgroup-gpu { grid-column: 1 / -1; }
+.sensor-grid .sensors-group { margin: 6px 0 8px; }
+.shl-row { display: flex; flex-wrap: wrap; gap: 8px 34px; margin: 4px 0; }
+.shl { display: flex; flex-direction: column; }
+.shl .muted { margin: 0; font-size: 12.5px; }
+.shl b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.shl.t-warm b { color: var(--warn); } .shl.t-hot b { color: var(--bad); }
+.sensor-all > summary, #sensorsDriver > summary { cursor: pointer; color: var(--muted); }
+#sensorsTools[hidden] { display: none; }
+@media (max-width: 1000px) { .sensor-grid { grid-template-columns: 1fr; } }
+
+#sensors .page-head { flex-direction: column; }
+#sensors .page-head p { margin: 4px 0 0; }

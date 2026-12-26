@@ -535,6 +535,13 @@
             <div class="kicker" data-i18n="sensors.kicker"></div>
             <h1 data-i18n="sensors.title"></h1>
             <p class="muted" data-i18n="sensors.intro"></p>
+            <p><span id="sensorsStatus" class="muted"></span> <span id="sensorsDemo" class="chip risk-advanced" hidden data-i18n="sensors.demo"></span></p>
+          </div>
+          <div id="sensorsTools" class="tweaks-tools" hidden>
+            <button id="sensorsPause" class="btn small" type="button" data-i18n="sensors.pause"></button>
+            <button id="sensorsResetMinMax" class="btn small" type="button" data-i18n="sensors.resetMinMax"></button>
+            <button id="sensorsCopy" class="btn small" type="button" data-i18n="sensors.copy"></button>
+            <button id="sensorsSave" class="btn small" type="button" data-i18n="sensors.save"></button>
           </div>
         </div>
         <div id="sensorsGet" class="card" hidden>
@@ -549,25 +556,15 @@
         </div>
         <div id="sensorsResult" class="result" hidden></div>
         <div id="sensorsMain" hidden>
-          <div class="card">
-            <div class="clean-top"><span id="sensorsStatus" class="muted"></span>
-              <span class="tweaks-tools">
-                <span id="sensorsDemo" class="chip risk-advanced" hidden data-i18n="sensors.demo"></span>
-                <button id="sensorsPause" class="btn small" type="button" data-i18n="sensors.pause"></button>
-                <button id="sensorsResetMinMax" class="btn small" type="button" data-i18n="sensors.resetMinMax"></button>
-                <button id="sensorsCopy" class="btn small" type="button" data-i18n="sensors.copy"></button>
-                <button id="sensorsSave" class="btn small" type="button" data-i18n="sensors.save"></button>
-              </span></div>
-            <div id="sensorsNotices"></div>
-            <p id="sensorsLegend" class="muted sensors-legend"></p>
-          </div>
-          <div id="sensorsGroups"></div>
+          <div id="sensorsNotices"></div>
+          <div id="sensorsGroups" class="sensor-grid"></div>
+          <p id="sensorsLegend" class="muted sensors-legend"></p>
         </div>
-        <div id="sensorsDriver" class="card" hidden>
-          <h2 class="h2" data-i18n="sensors.driver.title"></h2>
+        <details id="sensorsDriver" class="card" hidden>
+          <summary data-i18n="sensors.driver.title"></summary>
           <p class="muted" data-i18n="sensors.driver.body"></p>
           <p class="muted" data-i18n="sensors.driver.license"></p>
-        </div>
+        </details>
       </section>
 
       <!-- ===== Apps ===== -->
