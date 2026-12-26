@@ -565,6 +565,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   demo.resetUpdate('clone');
 
   await click('#openThrottle'); await sleep(900);
+  check('the wizard shows seven steps across the top, Previous off on the first', (await js(win, "document.querySelectorAll('#wizard #stepper li').length")) === 7 && (await js(win, "document.getElementById('prev').disabled")) === true && !(await visible('loseBox')));
   check('wizard opens on step 0', await visible('wizard') && (await q('#title')) === 'Detect your hardware', await q('#title'));
   check('Tune stays highlighted in the sidebar while in the wizard', (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
 
