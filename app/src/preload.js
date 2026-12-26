@@ -54,6 +54,11 @@ contextBridge.exposeInMainWorld('kb', {
     bloatList: () => ipcRenderer.invoke('apps:bloatList'),
     bloatRemove: (id) => ipcRenderer.invoke('apps:bloatRemove', id)
   },
+  setup: {
+    exportFile: () => ipcRenderer.invoke('setup:export'),
+    open: () => ipcRenderer.invoke('setup:open'),
+    apply: (opts) => ipcRenderer.invoke('setup:apply', opts)
+  },
   sensors: {
     copy: (snapshot) => ipcRenderer.invoke('sensors:copy', snapshot),
     save: (snapshot) => ipcRenderer.invoke('sensors:save', snapshot)

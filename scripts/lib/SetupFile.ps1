@@ -1,0 +1,78 @@
+# The setup file: one versioned JSON the user keeps outside the system drive and uses to restore after a reinstall.
+# It is untrusted input to an elevated app, so everything read from it is checked here. It holds tuning values only:
+# no user name, no paths, no preset names typed by the user. Dot-source before lib\Legion.ps1.
+
+$script:SetupFormat = 'kafkaboost-setup'
+$script:SetupVersion = 1
+$script:SetupModel = '83DE'
+$script:SetupDataDir = Join-Path $env:ProgramData 'LegionTuningSetup'     # backups and the undo journal
+$script:SetupModelReader = { (Get-CimInstance Win32_ComputerSystem).Model }
+# admin-only folder, so a normal process cannot swap a backup that the elevated app later copies back
+$script:SetupLock = { param($dir) $null = & icacls.exe $dir /setowner '*S-1-5-32-544'; Set-SensorsAcl $dir }
+
+$script:SetupMessages = @{
+    wrongModel  = 'This setup is only for the Lenovo Legion 83DE.'
+    notFound    = 'The setup file was not found.'
+    badFile     = 'This is not a KafkaBoost setup file, or it is damaged.'
+    newerFile   = 'This setup file comes from a newer KafkaBoost.'
+    exported    = 'Setup file saved.'
+    exportedOnSystemDrive = 'Setup file saved on the system drive: copy it elsewhere before you format.'
+    preview     = 'Preview of the setup file. Nothing was written.'
+    applied     = 'Legion preset written. Choose Custom mode to use it.'
+    reverted    = 'Legion Toolkit settings restored.'
+    nothing     = 'Nothing to undo.'
+    changed     = 'Legion Toolkit settings changed since KafkaBoost wrote them. Confirm to replace them with the backup.'
+    closeNeeded = 'Legion Toolkit is running and has to be closed first.'
+    noLegion    = 'Legion Toolkit settings were not found. Install it and open its Custom mode settings once.'
+    unknownShape = 'Legion Toolkit settings have a format KafkaBoost does not know. Nothing was written.'
+    outOfRange  = 'A value in the setup file is outside what this laptop allows: {name}.'
+    writeFailed = 'Legion Toolkit settings could not be written. The previous file is back.'
+}
+
+function New-SetupResult([string]$Name, $Data = $null, [hashtable]$CodeArgs = @{}, [bool]$Ok = $true) {
+    $msg = $script:SetupMessages[$Name]
+    foreach ($k in $CodeArgs.Keys) { $msg = $msg.Replace("{$k}", [string]$CodeArgs[$k]) }
+    [pscustomobject]@{ ok = $Ok; code = "msg.setup.$Name"; args = $CodeArgs; message = $msg; data = $Data }
+}
+
+# A refusal travels as an exception and becomes a normal result in Invoke-SetupGuarded.
+function Stop-Setup([string]$Name, [hashtable]$CodeArgs = @{}) {
+    $e = New-Object System.InvalidOperationException($script:SetupMessages[$Name])
+    $e.Data['setup'] = $Name; $e.Data['args'] = $CodeArgs
+    throw $e
+}
+
+function Invoke-SetupGuarded([scriptblock]$Action) {
+    try { & $Action }
+    catch {
+        $name = $_.Exception.Data['setup']
+        if (-not $name) { throw }
+        New-SetupResult $name $null $_.Exception.Data['args'] $false
+    }
+}
+
+function Assert-SetupModel {
+    if ([string](& $script:SetupModelReader) -ne $script:SetupModel) { Stop-Setup 'wrongModel' }
+}
+
+function Write-SetupFile([string]$Path, [hashtable]$Items) {
+    $doc = [ordered]@{ format = $script:SetupFormat; version = $script:SetupVersion; createdAt = (Get-Date).ToString('s'); model = $script:SetupModel; items = $Items }
+    [IO.File]::WriteAllText($Path, ($doc | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
+}
+
+function Read-SetupFile([string]$Path) {
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { Stop-Setup 'notFound' }
+    if ((Get-Item -LiteralPath $Path).Length -gt 1MB) { Stop-Setup 'badFile' }
+    try { $doc = [IO.File]::ReadAllText($Path) | ConvertFrom-Json } catch { Stop-Setup 'badFile' }
+    if ($doc.format -ne $script:SetupFormat -or -not ($doc.version -is [int] -or $doc.version -is [long]) -or -not $doc.items) { Stop-Setup 'badFile' }
+    if ($doc.version -gt $script:SetupVersion) { Stop-Setup 'newerFile' }
+    if ($doc.model -ne $script:SetupModel) { Stop-Setup 'wrongModel' }
+    return $doc
+}
+
+function Initialize-SetupDataDir {
+    if (Test-Path -LiteralPath $script:SetupDataDir) {
+        if ((Get-Item -LiteralPath $script:SetupDataDir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$($script:SetupDataDir) is a link: refusing to use it." }
+    } else { $null = New-Item -ItemType Directory -Force -Path $script:SetupDataDir }
+    if (-not (& $script:SetupLock $script:SetupDataDir)) { throw "Could not protect $($script:SetupDataDir)" }
+}
