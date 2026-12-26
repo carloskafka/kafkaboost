@@ -20,18 +20,14 @@
       </div>
 
       <nav class="nav" aria-label="Sections" id="nav">
-        <button class="nav-btn active" type="button" data-view="health"><span class="nav-ic" aria-hidden="true">♥</span><span data-i18n="nav.dashboard">Dashboard</span></button>
-        <button class="nav-btn" type="button" data-view="analysis"><span class="nav-ic" aria-hidden="true">◎</span><span data-i18n="nav.analysis">System analysis</span></button>
-        <button class="nav-btn" type="button" data-view="optimizations"><span class="nav-ic" aria-hidden="true">✦</span><span data-i18n="nav.optimizations">Optimizations</span></button>
+        <button class="nav-btn active" type="button" data-view="health" data-group="home"><span class="nav-ic" aria-hidden="true">♥</span><span data-i18n="nav.home">Home</span></button>
+        <button class="nav-btn" type="button" data-view="optimizations" data-group="tune"><span class="nav-ic" aria-hidden="true">✦</span><span data-i18n="nav.tune">Tune</span></button>
         <ol id="stepper" class="stepper" hidden></ol>
-        <button class="nav-btn" type="button" data-view="cleanup"><span class="nav-ic" aria-hidden="true">♻</span><span data-i18n="nav.cleanup">Cleanup</span></button>
-        <button class="nav-btn" type="button" data-view="restore"><span class="nav-ic" aria-hidden="true">↺</span><span data-i18n="nav.restore">Restore</span></button>
-        <button class="nav-btn" type="button" data-view="sensors"><span class="nav-ic" aria-hidden="true">≈</span><span data-i18n="nav.sensors">Sensors</span></button>
-        <button class="nav-btn" type="button" data-view="memory"><span class="nav-ic" aria-hidden="true">▤</span><span data-i18n="nav.memory">Memory</span></button>
-        <button class="nav-btn" type="button" data-view="insights"><span class="nav-ic" aria-hidden="true">◔</span><span data-i18n="nav.insights">Insights</span></button>
-        <button class="nav-btn" type="button" data-view="apps"><span class="nav-ic" aria-hidden="true">▦</span><span data-i18n="nav.apps">Apps</span></button>
-        <button class="nav-btn" type="button" data-view="settings"><span class="nav-ic" aria-hidden="true">⚙</span><span data-i18n="nav.settings">Settings</span></button>
-        <button class="nav-btn" type="button" data-view="help"><span class="nav-ic" aria-hidden="true">?</span><span data-i18n="nav.help">Help</span></button>
+        <button class="nav-btn" type="button" data-view="sensors" data-group="monitor"><span class="nav-ic" aria-hidden="true">≈</span><span data-i18n="nav.monitor">Monitor</span></button>
+        <button class="nav-btn" type="button" data-view="cleanup" data-group="maintain"><span class="nav-ic" aria-hidden="true">♻</span><span data-i18n="nav.maintain">Maintain</span></button>
+        <button class="nav-btn" type="button" data-view="setup" data-group="backup"><span class="nav-ic" aria-hidden="true">↺</span><span data-i18n="nav.backup">Backup &amp; undo</span></button>
+        <button class="nav-btn" type="button" data-view="settings" data-group="settings"><span class="nav-ic" aria-hidden="true">⚙</span><span data-i18n="nav.settings">Settings</span></button>
+        <button class="nav-btn" type="button" data-view="help" data-group="help"><span class="nav-ic" aria-hidden="true">?</span><span data-i18n="nav.help">Help</span></button>
       </nav>
 
       <div class="side-bottom">
@@ -52,6 +48,31 @@
 <div id="banner" class="banner" hidden>
         <span id="bannerText" data-i18n="banner.admin"></span>
         <button id="bannerBtn" class="btn small" type="button" data-i18n="banner.restart"></button>
+      </div>
+
+      <!-- sub-pages of the current side-menu group (core.js shows one bar) -->
+      <div class="tabs" data-tabs="home" hidden>
+        <button class="tab" type="button" data-view="health" data-i18n="tab.status">Status</button>
+        <button class="tab" type="button" data-view="analysis" data-i18n="tab.thisPc">This PC</button>
+      </div>
+      <div class="tabs" data-tabs="tune" hidden>
+        <button class="tab" type="button" data-view="optimizations" data-i18n="tab.overview">Overview</button>
+        <button class="tab" type="button" data-view="wizard" data-i18n="tab.cpu">CPU</button>
+        <button class="tab" type="button" data-view="gpu" data-i18n="tab.gpu">GPU</button>
+        <button class="tab" type="button" data-view="cs2" data-i18n="tab.cs2">Counter-Strike 2</button>
+      </div>
+      <div class="tabs" data-tabs="monitor" hidden>
+        <button class="tab" type="button" data-view="sensors" data-i18n="tab.sensors">Live sensors</button>
+        <button class="tab" type="button" data-view="memory" data-i18n="tab.memory">Memory</button>
+        <button class="tab" type="button" data-view="insights" data-i18n="tab.sessions">Play sessions</button>
+      </div>
+      <div class="tabs" data-tabs="maintain" hidden>
+        <button class="tab" type="button" data-view="cleanup" data-i18n="tab.cleanup">Cleanup</button>
+        <button class="tab" type="button" data-view="apps" data-i18n="tab.apps">Apps</button>
+      </div>
+      <div class="tabs" data-tabs="backup" hidden>
+        <button class="tab" type="button" data-view="setup" data-i18n="tab.setup">Setup file</button>
+        <button class="tab" type="button" data-view="restore" data-i18n="tab.undo">Undo &amp; restore points</button>
       </div>
 
       <!-- shown instead of a Windows-only section on macOS / Linux -->
@@ -216,7 +237,6 @@
 
       <!-- ===== Counter-Strike 2 preset (opened from Optimizations) ===== -->
       <section id="cs2" class="view" hidden>
-        <button id="backFromCs2" class="btn small ghost back" type="button" data-i18n="wizard.back">‹ Optimizations</button>
         <div class="page-head">
           <div>
             <div class="kicker" data-i18n="cs2.kicker">Gaming</div>
@@ -298,7 +318,7 @@
 
       <!-- ===== Memory cleanup with RAMMap (opened from Optimizations) ===== -->
       <section id="rammap" class="view" hidden>
-        <button id="backFromRammap" class="btn small ghost back" type="button" data-i18n="wizard.back">‹ Optimizations</button>
+        <button id="backFromRammap" class="btn small ghost back" type="button" data-i18n="rammap.back">‹ Memory</button>
         <div class="page-head">
           <div>
             <div class="kicker" data-i18n="rammap.kicker">Memory</div>
@@ -355,7 +375,6 @@
         </div>
       </section>
       <section id="setup" class="view" hidden>
-        <button id="backFromSetup" class="btn small ghost back" type="button" data-i18n="wizard.back">‹ Optimizations</button>
         <header class="hero">
           <div>
             <h1 data-i18n="setup.title">Setup backup and restore</h1>
@@ -386,7 +405,6 @@
         </div>
       </section>
       <section id="gpu" class="view" hidden>
-        <button id="backFromGpu" class="btn small ghost back" type="button" data-i18n="wizard.back">‹ Optimizations</button>
         <header class="hero">
           <div>
             <div class="kicker" data-i18n="gpu.kicker">Graphics card</div>
@@ -436,7 +454,6 @@
 
       <!-- ===== CPU thermal tuning wizard (opened from Optimizations) ===== -->
       <section id="wizard" class="card" hidden>
-        <button id="backToOpt" class="btn small ghost back" type="button" data-i18n="wizard.back">‹ Optimizations</button>
         <div class="kicker" id="kicker"></div>
         <h1 id="title"></h1>
         <p id="desc" class="muted"></p>

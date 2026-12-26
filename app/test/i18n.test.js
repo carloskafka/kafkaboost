@@ -64,8 +64,8 @@ test('translate fills placeholders and falls back to English, then to the key', 
 
 test('createI18n switches language and exposes the renderer payload', () => {
   const i = createI18n(dir, 'en');
-  assert.equal(i.t('nav.dashboard'), 'Dashboard');
-  i.setLang('pt-BR'); assert.equal(i.t('nav.dashboard'), 'Painel');
+  assert.equal(i.t('nav.home'), 'Home');
+  i.setLang('pt-BR'); assert.equal(i.t('nav.home'), 'Início');
   i.setLang('xx'); assert.equal(i.lang, 'en');
-  const p = i.payload(); assert.equal(p.lang, 'en'); assert.ok(p.dict['nav.dashboard'] && p.fallback['nav.dashboard']);
+  const p = i.payload(); assert.equal(p.lang, 'en'); assert.ok(p.dict['nav.home'] && p.fallback['nav.home']);
 });

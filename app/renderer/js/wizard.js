@@ -103,7 +103,6 @@
     $('run').addEventListener('click', () => runStep(false));
     $('next').addEventListener('click', next);
     $('openThrottle').addEventListener('click', () => KB.showView('wizard'));
-    $('backToOpt').addEventListener('click', () => KB.showView('optimizations'));
     $('toHealth').addEventListener('click', () => { KB.showView('health'); KB.runHealth(); });
     window.kb.onLog((step, line) => { if (step !== 'fix') { const log = $('log'); log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; } });
     KB.onSettingsChanged(() => { KB.renderOptStatus(); if (KB.state.view === 'wizard') renderStep(); });

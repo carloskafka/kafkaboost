@@ -107,7 +107,6 @@
   KB.registerView('gpu', { onShow() { forgetPreview(); render(); KB.showResult($('gpuResult'), '', ''); load(); } });
   document.addEventListener('DOMContentLoaded', () => {
     $('openGpu').addEventListener('click', () => KB.showView('gpu'));
-    $('backFromGpu').addEventListener('click', () => KB.showView('optimizations'));
     $('gpuRefresh').addEventListener('click', load);
     $('gpuTuningOff').addEventListener('change', render);
     $('gpuInstall').addEventListener('click', install);

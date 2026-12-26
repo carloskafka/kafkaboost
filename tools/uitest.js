@@ -67,6 +67,12 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     return finish();
   }
 
+  // the side menu has seven groups; every page is a tab of one of them
+  check('the side menu has seven items', (await js(win, "document.querySelectorAll('.nav-btn').length")) === 7);
+  const lost = await js(win, "(async () => { const out = []; for (const b of document.querySelectorAll('.tab')) { b.click(); await new Promise((r) => setTimeout(r, 150)); const v = document.getElementById(b.dataset.view); const bar = b.closest('.tabs'); if (!v || v.hidden || bar.hidden || document.querySelector('.nav-btn.active').dataset.group !== bar.dataset.tabs) out.push(b.dataset.view); } return out.join(','); })()");
+  check('every tab opens its page and lights up its group', lost === '', lost);
+  demo.resetCs2(); demo.resetGpu(); demo.resetSetup(); await js(win, 'KB.resetWizard(); 0');
+
   await click('[data-view=settings]'); await sleep(500);
   check('Settings screen opens', await visible('settings'));
 
@@ -82,10 +88,10 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
 
   await setVal('langSel', 'pt-BR'); await sleep(700);
   check('language: Portuguese saved', settings.get().language === 'pt-BR');
-  check('language: sidebar is translated', (await q('[data-view=health] span:last-child')) === 'Painel', await q('[data-view=health] span:last-child'));
+  check('language: sidebar is translated', (await q('[data-view=health] span:last-child')) === 'Início', await q('[data-view=health] span:last-child'));
   check('language: Settings page is translated', (await q('#settings h1')) === 'Preferências', await q('#settings h1'));
   await setVal('langSel', 'en'); await sleep(700);
-  check('language: back to English', (await q('[data-view=health] span:last-child')) === 'Dashboard');
+  check('language: back to English', (await q('[data-view=health] span:last-child')) === 'Home');
 
   await click('#sCloseToTray'); await sleep(300);
   check('toggle: close-to-tray off is saved', settings.get().closeToTray === false);
@@ -209,14 +215,14 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   const count = (sel) => js(win, `document.querySelectorAll(${JSON.stringify(sel)}).length`);
   const isOn = (id) => js(win, `document.querySelector('.tweak[data-id="${id}"] input').checked`);
   const input = (id, v) => js(win, `(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
-  check('tweak catalog shows all 31 cards', (await count('.tweak')) === 31, await count('.tweak'));
+  check('tweak catalog shows all 31 cards', (await count('#tweakGrid .tweak')) === 31, await count('#tweakGrid .tweak'));
   check('category chips exist (all + 7)', (await count('#tweakChips .chip-btn')) === 8, await count('#tweakChips .chip-btn'));
   await click('#tweakChips [data-cat=privacy]'); await sleep(200);
-  check('a category chip filters the cards', (await count('.tweak')) === 6, await count('.tweak'));
+  check('a category chip filters the cards', (await count('#tweakGrid .tweak')) === 6, await count('#tweakGrid .tweak'));
   await click('#tweakChips [data-cat=all]'); await input('tweakSearch', 'mouse'); await sleep(200);
-  check('search filters by title or description', (await count('.tweak')) >= 1 && (await count('.tweak')) < 5, await count('.tweak'));
+  check('search filters by title or description', (await count('#tweakGrid .tweak')) >= 1 && (await count('#tweakGrid .tweak')) < 5, await count('#tweakGrid .tweak'));
   await input('tweakSearch', 'zzzz-nothing'); await sleep(200);
-  check('search with no match shows the empty message', (await count('.tweak')) === 0 && (await q('#tweakSummary')).length > 0);
+  check('search with no match shows the empty message', (await count('#tweakGrid .tweak')) === 0 && (await q('#tweakSummary')).length > 0);
   await input('tweakSearch', ''); await sleep(200);
   const before = await isOn('transparency-off');
   await js(win, "document.querySelector('.tweak[data-id=\"transparency-off\"] input').click(); 0"); await sleep(900);
@@ -262,7 +268,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
 
   // cleanup
   await click('[data-view=cleanup]'); await sleep(900);
-  check('cleanup lists 6 targets', (await js(win, "document.querySelectorAll('.clean-row').length")) === 6);
+  check('cleanup lists 6 targets', (await js(win, "document.querySelectorAll('#cleanList .clean-row').length")) === 6);
   check('the Recycle Bin starts unticked, safe targets ticked', (await js(win, "document.querySelector('.clean-row[data-id=recycle-bin] input').checked")) === false && (await js(win, "document.querySelector('.clean-row[data-id=user-temp] input').checked")) === true);
   await click('#cleanRun'); await sleep(300);
   check('cleaning asks for confirmation first', await js(win, 'document.getElementById("confirmDlg").open'));
@@ -284,7 +290,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   demo.resetCs2(); await click('[data-view=optimizations]'); await sleep(400);
   check('Optimizations has the Counter-Strike 2 card next to the CPU tuning', (await q('#optCs2 h3')) === 'Counter-Strike 2' && (await q('#optCs2 .muted')).includes('No promises'), await q('#optCs2 .muted'));
   await click('#openCs2'); await sleep(900);
-  check('the card opens the Counter-Strike 2 page, and Optimizations stays the active menu item', await visible('cs2') && !(await visible('optimizations')) && (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
+  check('the card opens the Counter-Strike 2 page, and Tune stays the active menu item', await visible('cs2') && !(await visible('optimizations')) && (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
   check('the page says in plain words what it does not promise (FPS, anti-cheat not tested, Steam files untouched)', (await q('#cs2 .changes')).includes('Nothing here promises more FPS') && (await q('#cs2 .changes')).includes('did not test how VAC') && (await q('#cs2 .changes')).includes('never edits Steam'), await q('#cs2 .changes'));
   check('the game is found through Steam and its exe path is shown', (await q('#cs2Loc')).includes('Found through Steam') && (await q('#cs2Exe')).endsWith('cs2.exe') && !(await visible('cs2Forget')), await q('#cs2Loc'));
   check('GPU: not set yet, apply is offered and revert is not', (await q('#cs2GpuStatus')) === 'Not set' && !(await dis('cs2GpuApply')) && (await dis('cs2GpuRevert')), await q('#cs2GpuStatus'));
@@ -335,12 +341,12 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await click('#cs2Forget'); await sleep(1000);
   check('"Use the location from Steam" forgets the pick', settings.get().cs2Exe === '' && !(await visible('cs2Gpu')));
   demo.resetCs2();
-  await click('#backFromCs2'); await sleep(400);
-  check('Back returns to Optimizations', await visible('optimizations') && !(await visible('cs2')));
+  await click('.tab[data-view=optimizations]'); await sleep(400);
+  check('the Overview tab returns to Optimizations', await visible('optimizations') && !(await visible('cs2')));
 
   // Memory page (demo: three canned readings; the real step reads the Windows counters every 2 s while the page is open)
   await click('[data-view=memory]'); await sleep(1500);
-  check('the Memory page opens from its own side-menu item', await visible('memory') && (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'memory');
+  check('the Memory page opens from its tab under Monitor', await visible('memory') && (await js(win, "document.querySelector('.nav-btn.active').dataset.group + ' ' + document.querySelector('.tab.active').dataset.view")) === 'monitor memory');
   check('it shows six counters with real units and the installed memory (32.0 GB)', (await ccount('#memCards .memcard')) === 6 && (await q('#memCards')).includes('32.0 GB') && (await q('#memCards')).includes('GB'), await q('#memCards'));
   check('the stacked bar has the four segments and its legend', (await ccount('#memBar .memseg')) === 4 && (await ccount('#memLegend .memlegend-item')) === 4);
   check('it says Standby is droppable cache and that a missing counter is a dash', (await q('#memory .muted')).length > 0 && (await q('#memory')).includes('dash'), '');
@@ -351,7 +357,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   // Memory cleanup with RAMMap (demo: nothing is downloaded or run; canned memory counters)
   check('Optimizations has the Memory cleanup (RAMMap) card', (await q('#optRammap h3')).includes('RAMMap'), await q('#optRammap h3'));
   await click('#openRammap'); await sleep(1200);
-  check('the card opens the RAMMap page, and Optimizations stays the active menu item', await visible('rammap') && !(await visible('optimizations')) && (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
+  check('the card opens the RAMMap page, filed under Monitor > Memory', await visible('rammap') && !(await visible('optimizations')) && (await js(win, "document.querySelector('.nav-btn.active').dataset.group + ' ' + document.querySelector('.tab.active').dataset.view")) === 'monitor memory');
   check('the page says it promises no FPS gain and that dropping the standby list can stutter', (await q('#rammap .changes')).includes('do not promise more FPS') && (await q('#rammap .changes')).includes('stutter'), await q('#rammap .changes'));
   check('RAMMap is missing: the download card shows and the actions card does not', await visible('rammapGet') && !(await visible('rammapActionsCard')) && (await q('#rammapStatus')) === 'Not installed', await q('#rammapStatus'));
   check('the live counters are listed (installed 32.0 GB, standby 13.6 GB)', (await q('#rammapMem')).includes('32.0 GB') && (await q('#rammapMem')).includes('13.6 GB'), await q('#rammapMem'));
@@ -388,7 +394,8 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await click('#rammapAutoAgree'); await sleep(400);
   check('M2-17 unticking the consent box sets autoClean false and disables the switch', settings.get().autoClean === false && await dis('rammapAutoToggle'));
   await click('#backFromRammap'); await sleep(400);
-  check('Back returns to Optimizations from RAMMap', await visible('optimizations') && !(await visible('rammap')));
+  check('Back returns to Memory from RAMMap', await visible('memory') && !(await visible('rammap')));
+  await click('[data-view=optimizations]'); await sleep(400);
   await gpuChecks();
   await setupChecks();
 
@@ -547,7 +554,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
 
   await click('#openThrottle'); await sleep(900);
   check('wizard opens on step 0', await visible('wizard') && (await q('#title')) === 'Detect your hardware', await q('#title'));
-  check('Optimizations stays highlighted in the sidebar while in the wizard', (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
+  check('Tune stays highlighted in the sidebar while in the wizard', (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
 
   // changelog dialog: notes render as text (a script tag in the notes must stay inert) and the buttons follow canInstall
   await js(win, `KB.updates.open({ current: '0.1.0', latest: '0.2.0', url: 'https://github.com/x/y/releases', canInstall: false, releases: [{ version: '0.2.0', date: '2026-10-12T00:00:00Z', notes: [{type:'h',text:'Added'},{type:'li',text:'Faster <b>check</b>'},{type:'p',text:'<img src=x onerror=window.__pwned=1>'}] }] }, 'available'); 0`);
@@ -565,7 +572,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     await click('[data-view=optimizations]'); await sleep(600);
     check('Optimizations has the setup backup card', (await q('#optSetup h3')).includes('backup'), await q('#optSetup h3'));
     await click('#openSetup'); await sleep(600);
-    check('the card opens the setup page, apply off until a file is opened', await visible('setup') && await dis('setupApply'));
+    check('the card opens the setup page (Backup & undo), apply off until a file is opened', await visible('setup') && await dis('setupApply'));
     await click('#setupExport'); await sleep(900);
     check('saving says so', (await q('#setupResult')).includes('saved'), await q('#setupResult'));
     await click('#setupOpen'); await sleep(900);
@@ -600,8 +607,8 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('a second undo has nothing to do', (await q('#setupResult')).includes('Nothing to undo'), await q('#setupResult'));
     // a fresh PC: the tool is missing, then found when looked again
     demo.state.setup.toolMissing = true;
-    await click('#backFromSetup'); await sleep(400);
-    await click('#openSetup'); await sleep(600);
+    await click('.tab[data-view=restore]'); await sleep(400);
+    await click('.tab[data-view=setup]'); await sleep(600);
     check('an unfinished restore offers to continue', await visible('setupContinue'));
     await click('#setupContinue'); await sleep(900);
     check('a missing tool is named, with an install button and its part unticked', (await q('#setupRows')).includes('ThrottleStop was not found') && (await js(win, "!!document.querySelector('#setupRows .setup-fix') && document.querySelector('#setupRows input[data-part=throttlestop]').disabled")), await q('#setupRows'));
@@ -610,7 +617,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     demo.state.setup.toolMissing = false;
     await click('#setupRows .setup-again'); await sleep(900);
     check('looking again makes the part available', await js(win, "!document.querySelector('#setupRows input[data-part=throttlestop]').disabled"));
-    await click('#backFromSetup'); await sleep(400);
+    await click('[data-view=optimizations]'); await sleep(400);
   }
 
   async function gpuChecks() {
@@ -621,7 +628,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
 
     check('Optimizations has the GPU undervolt card', (await q('#optGpu h3')).includes('GPU'), await q('#optGpu h3'));
     await click('#openGpu'); await sleep(900);
-    check('the card opens the GPU page under Optimizations', await visible('gpu') && (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
+    check('the card opens the GPU page under Tune', await visible('gpu') && (await js(win, "document.querySelector('.nav-btn.active').dataset.view")) === 'optimizations');
     check('without Afterburner it offers the install and keeps preview and apply off', await visible('gpuInstall') && await dis('gpuPreview') && await dis('gpuApply'), await q('#gpuState'));
     check('the page promises no FPS or stability gain', (await q('#gpu .changes')).includes('No FPS or stability gain'), await q('#gpu .changes'));
     await click('#gpuInstall'); await sleep(300);
@@ -659,7 +666,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('rollback restores the profile and removes the startup task', demo.state.gpu.profile === 'stock' && !demo.state.gpu.startup && !(await ticked('gpuStartup')) && (await q('#gpuResult')).includes('restored'), await q('#gpuResult'));
 
     await click('#gpuPreview'); await sleep(900); await click('#gpuTuningOff'); await sleep(200);
-    await click('#backFromGpu'); await sleep(400); await click('#openGpu'); await sleep(50);
+    await click('[data-view=optimizations]'); await sleep(400); await click('.tab[data-view=gpu]'); await sleep(50);
     check('coming back to the page clears the tick and turns apply off at once', !(await ticked('gpuTuningOff')) && await dis('gpuApply'));
     await sleep(900);
     const language = settings.get().language;
