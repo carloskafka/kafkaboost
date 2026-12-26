@@ -154,7 +154,6 @@
     window.kb.setup.last().then((v) => { hasLast = !!v; render(); });
   } });
   document.addEventListener('DOMContentLoaded', () => {
-    $('openSetup').addEventListener('click', () => KB.showView('setup'));
     $('setupExport').addEventListener('click', save);
     $('setupOpen').addEventListener('click', open);
     $('setupContinue').addEventListener('click', reopen);

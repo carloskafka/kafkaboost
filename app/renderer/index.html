@@ -59,6 +59,7 @@
         <button class="tab" type="button" data-view="optimizations" data-i18n="tab.overview">Overview</button>
         <button class="tab" type="button" data-view="wizard" data-i18n="tab.cpu">CPU</button>
         <button class="tab" type="button" data-view="gpu" data-i18n="tab.gpu">GPU</button>
+        <button class="tab" type="button" data-view="tweaks" data-i18n="tab.tweaks">Windows tweaks</button>
         <button class="tab" type="button" data-view="cs2" data-i18n="tab.cs2">Counter-Strike 2</button>
       </div>
       <div class="tabs" data-tabs="monitor" hidden>
@@ -175,53 +176,53 @@
         <div id="needsCard" class="card"><h2 class="h2" data-i18n="analysis.needs"></h2><dl id="specs" class="specs"></dl></div>
       </section>
 
-      <!-- ===== Optimizations ===== -->
+      <!-- ===== Tune overview ===== -->
       <section id="optimizations" class="view" hidden>
         <div class="page-head">
           <div>
-            <div class="kicker" data-i18n="opt.kicker">Optimizations</div>
-            <h1 data-i18n="opt.title">Choose what to optimize</h1>
+            <div class="kicker" data-i18n="opt.kicker">Tune</div>
+            <h1 data-i18n="opt.title"></h1>
             <p class="muted" data-i18n="opt.intro"></p>
           </div>
         </div>
-        <div class="opt-grid">
-          <article class="opt" id="optThrottle">
-            <div class="opt-top"><span class="chip level" data-i18n="opt.level.advanced">Advanced</span><span id="optStatus" class="chip status">…</span></div>
-            <h3 data-i18n="opt.cpu.title">CPU thermal tuning</h3>
+        <article class="card" id="optThrottle">
+          <div class="cs2-head"><h3 data-i18n="opt.cpu.title">CPU thermal tuning</h3><span id="optStatus" class="chip status">…</span></div>
+          <dl id="tuneValues" class="tune-values" hidden></dl>
+          <details><summary data-i18n="opt.cpu.about"></summary>
             <p class="muted" data-i18n="opt.cpu.desc"></p>
             <ul class="opt-facts"><li data-i18n="opt.cpu.fact1"></li><li data-i18n="opt.cpu.fact2"></li><li data-i18n="opt.cpu.fact3"></li></ul>
-            <div class="actions"><button id="openThrottle" class="btn primary" type="button" data-i18n="opt.cpu.open">Open setup</button></div>
+          </details>
+          <div class="actions left"><button id="openThrottle" class="btn primary" type="button" data-i18n="opt.cpu.open">Open setup</button></div>
+        </article>
+        <div class="card tune-list">
+          <article class="row" id="optGpu">
+            <div class="row-text"><h3 data-i18n="opt.gpu.title">GPU undervolt</h3><p class="muted" data-i18n="opt.gpu.desc"></p></div>
+            <span class="chip risk-risky" data-i18n="opt.level.risky">Risky</span><span id="optGpuState" class="chip" hidden></span>
+            <button id="openGpu" class="btn small" type="button" data-i18n="opt.cs2.open">Open</button>
           </article>
-          <article class="opt" id="optCs2">
-            <div class="opt-top"><span class="chip level" data-i18n="opt.cs2.level">Gaming</span><span class="chip" data-i18n="opt.cs2.optional">Optional</span></div>
-            <h3 data-i18n="opt.cs2.title">Counter-Strike 2</h3>
-            <p class="muted" data-i18n="opt.cs2.desc"></p>
-            <ul class="opt-facts"><li data-i18n="opt.cs2.fact1"></li><li data-i18n="opt.cs2.fact2"></li><li data-i18n="opt.cs2.fact3"></li><li data-i18n="opt.cs2.fact4"></li></ul>
-            <div class="actions"><button id="openCs2" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
+          <article class="row" id="optTweaks">
+            <div class="row-text"><h3 data-i18n="tab.tweaks">Windows tweaks</h3><p class="muted" id="tweakCount"></p></div>
+            <button id="openTweaks" class="btn small" type="button" data-i18n="opt.cs2.open">Open</button>
           </article>
-          <article class="opt" id="optRammap">
-            <div class="opt-top"><span class="chip level" data-i18n="opt.level.advanced">Advanced</span><span class="chip" data-i18n="opt.cs2.optional">Optional</span></div>
-            <h3 data-i18n="opt.rammap.title">Memory cleanup (RAMMap)</h3>
-            <p class="muted" data-i18n="opt.rammap.desc"></p>
-            <ul class="opt-facts"><li data-i18n="opt.rammap.fact1"></li><li data-i18n="opt.rammap.fact2"></li><li data-i18n="opt.rammap.fact3"></li></ul>
-            <div class="actions"><button id="openRammap" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
-          </article>
-          <article class="opt" id="optGpu">
-            <div class="opt-top"><span class="chip level" data-i18n="opt.level.risky">Risky</span><span class="chip" data-i18n="opt.cs2.optional">Optional</span></div>
-            <h3 data-i18n="opt.gpu.title">GPU undervolt</h3>
-            <p class="muted" data-i18n="opt.gpu.desc"></p>
-            <ul class="opt-facts"><li data-i18n="opt.gpu.fact1"></li><li data-i18n="opt.gpu.fact2"></li><li data-i18n="opt.gpu.fact3"></li></ul>
-            <div class="actions"><button id="openGpu" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
-          </article>
-          <article class="opt" id="optSetup">
-            <div class="opt-top"><span class="chip" data-i18n="opt.cs2.optional">Optional</span></div>
-            <h3 data-i18n="setup.title">Setup backup and restore</h3>
-            <p class="muted" data-i18n="setup.intro"></p>
-            <div class="actions"><button id="openSetup" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
+          <article class="row" id="optCs2">
+            <div class="row-text"><h3 data-i18n="opt.cs2.title">Counter-Strike 2</h3><p class="muted" data-i18n="opt.cs2.desc"></p></div>
+            <span class="chip" data-i18n="opt.cs2.optional">Optional</span>
+            <button id="openCs2" class="btn small" type="button" data-i18n="opt.cs2.open">Open</button>
           </article>
         </div>
-              <div class="tweaks-head">
-          <h2 class="h2" data-i18n="tweaks.title"></h2>
+      </section>
+
+      <!-- ===== Windows tweaks ===== -->
+      <section id="tweaks" class="view" hidden>
+        <div class="page-head">
+          <div>
+            <div class="kicker" data-i18n="opt.kicker">Tune</div>
+            <h1 data-i18n="tweaks.title"></h1>
+            <p class="muted" data-i18n="tweaks.intro"></p>
+          </div>
+        </div>
+        <div class="tweaks-head">
+          
           <div class="tweaks-tools">
             <input id="tweakSearch" class="field" type="search" data-i18n-placeholder="tweaks.search" autocomplete="off">
             <button id="tweakRecommended" class="btn small primary" type="button" data-i18n="tweaks.recommended"></button>

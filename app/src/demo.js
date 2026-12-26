@@ -37,7 +37,7 @@ function healthReport() {
   ];
   const bad = checks.filter((c) => !c.ok);
   const verdict = bad.some((c) => c.severity === 'fail') ? 'fail' : bad.some((c) => c.severity === 'warn') ? 'warn' : 'ok';
-  return { verdict, checks, installed: true, windows: 'Microsoft Windows 11 Home (build ' + (updated ? 26311 : 26300) + ')', checkedAt: '2026-10-10T22:40:00',
+  return { verdict, checks, installed: true, tuning: { undervolt: '-100 / -100 / -90 mV', boostP: '54x / 52x', boostE: '36x', power: '65 W / 85 W' }, windows: 'Microsoft Windows 11 Home (build ' + (updated ? 26311 : 26300) + ')', checkedAt: '2026-10-10T22:40:00',
     live: { pClockMaxMHz: updated ? 5387 : 4689, eClockMaxMHz: updated ? 4090 : 3591, packageTempC: updated ? 91 : 68, packagePowerW: updated ? 118.4 : 31.5 } };
 }
 

@@ -66,6 +66,10 @@ if (-not $SettingsFile) { $SettingsFile = Join-Path $root '..\config\ThrottleSto
 . (Join-Path $root 'lib\SetupFile.ps1')
 . (Join-Path $root 'lib\Legion.ps1')
 . (Join-Path $root 'lib\SetupTs.ps1')
+function Add-TuningSummary($Report, [string]$Dir) {
+    $ini = Join-Path $Dir 'ThrottleStop.ini'
+    if (Test-Path -LiteralPath $ini) { $Report | Add-Member -NotePropertyName tuning -NotePropertyValue (Get-TsSummary @(Get-Content -LiteralPath $ini)) }
+}
 . (Join-Path $root 'lib\SetupExtras.ps1')
 . (Join-Path $root 'lib\SetupRun.ps1')
 . (Join-Path $root 'lib\Hwinfo.ps1')
@@ -134,6 +138,7 @@ try {
         }
         'health' {
             $h = Get-HealthReport $InstallDir $SettingsFile $TaskName
+            Add-TuningSummary $h $InstallDir
             $h.checks | ForEach-Object { Log ("{0}: {1} - {2}" -f $_.name, $(if ($_.ok) { 'OK' } else { 'ATTENTION' }), $_.detail) }
             $msg = switch ($h.verdict) { 'ok' { 'Your PC is still optimized.' } 'warn' { 'Mostly fine, one thing needs a look.' } default { 'The optimization is not fully in place.' } }
             Done ($h.verdict -ne 'fail') $msg $h ('msg.health.' + $h.verdict) @{}
@@ -178,6 +183,7 @@ try {
             $l = Invoke-Fix $InstallDir $SettingsFile $TaskName -DisableVbs:$DisableVBS
             $l | ForEach-Object { Log $_ }
             $h = Get-HealthReport $InstallDir $SettingsFile $TaskName
+            Add-TuningSummary $h $InstallDir
             if ($h.verdict -eq 'ok') { Done $true 'Fixed. Your PC is optimized again.' $h 'msg.fix.ok' @{} }
             else { Done ($h.verdict -ne 'fail') 'Applied what was possible; some items still need attention (see the list).' $h 'msg.fix.partial' @{} }
         }

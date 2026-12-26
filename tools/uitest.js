@@ -216,10 +216,16 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
 
   await click('[data-view=optimizations]'); await sleep(500);
   check('Optimizations shows the CPU tuning card', await visible('optimizations') && (await q('#optThrottle h3')) === 'CPU thermal tuning');
+  check('the overview shows the applied values', (await q('#tuneValues')).includes('54x / 52x') && (await q('#tuneValues')).includes('65 W / 85 W'), await q('#tuneValues'));
+  await click('#openTweaks'); await sleep(500);
   // tweak catalog (demo data = the real catalog)
   const count = (sel) => js(win, `document.querySelectorAll(${JSON.stringify(sel)}).length`);
   const isOn = (id) => js(win, `document.querySelector('.tweak[data-id="${id}"] input').checked`);
   const input = (id, v) => js(win, `(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+  check('Windows tweaks has its own tab under Tune', await visible('tweaks') && (await js(win, "document.querySelector('.tab.active').dataset.view")) === 'tweaks');
+  check('risky tweaks sit in their own block at the end', (await js(win, "(()=>{const g=[...document.querySelectorAll('.tweak-group')].pop();return g.classList.contains('risky') && [...g.querySelectorAll('.chip.risk-risky')].length===g.querySelectorAll('.tweak').length && document.querySelectorAll('.tweak-group:not(.risky) .chip.risk-risky').length===0})()")));
+  await js(win, "document.querySelector('.tweak-more').click(); 0");
+  check('a row opens its full explanation', (await js(win, "document.querySelector('.tweak').classList.contains('open') && document.querySelector('.tweak-more').getAttribute('aria-expanded')==='true'")));
   check('tweak catalog shows all 31 cards', (await count('#tweakGrid .tweak')) === 31, await count('#tweakGrid .tweak'));
   check('category chips exist (all + 7)', (await count('#tweakChips .chip-btn')) === 8, await count('#tweakChips .chip-btn'));
   await click('#tweakChips [data-cat=privacy]'); await sleep(200);
@@ -360,8 +366,8 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await click('[data-view=optimizations]'); await sleep(500);
 
   // Memory cleanup with RAMMap (demo: nothing is downloaded or run; canned memory counters)
-  check('Optimizations has the Memory cleanup (RAMMap) card', (await q('#optRammap h3')).includes('RAMMap'), await q('#optRammap h3'));
-  await click('#openRammap'); await sleep(1200);
+  await click('[data-view=sensors]'); await sleep(300); await click('.tab[data-view=memory]'); await sleep(400);
+  await click('#memOpenRammap'); await sleep(1200);
   check('the card opens the RAMMap page, filed under Monitor > Memory', await visible('rammap') && !(await visible('optimizations')) && (await js(win, "document.querySelector('.nav-btn.active').dataset.group + ' ' + document.querySelector('.tab.active').dataset.view")) === 'monitor memory');
   check('the page says it promises no FPS gain and that dropping the standby list can stutter', (await q('#rammap .changes')).includes('do not promise more FPS') && (await q('#rammap .changes')).includes('stutter'), await q('#rammap .changes'));
   check('RAMMap is missing: the download card shows and the actions card does not', await visible('rammapGet') && !(await visible('rammapActionsCard')) && (await q('#rammapStatus')) === 'Not installed', await q('#rammapStatus'));
@@ -575,9 +581,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   async function setupChecks() {
     demo.resetSetup();
     const answer = async (yes) => { await click(yes ? '#cfOk' : '#cfCancel'); await sleep(900); };
-    await click('[data-view=optimizations]'); await sleep(600);
-    check('Optimizations has the setup backup card', (await q('#optSetup h3')).includes('backup'), await q('#optSetup h3'));
-    await click('#openSetup'); await sleep(600);
+    await click('[data-view=setup]'); await sleep(600);
     check('the card opens the setup page (Backup & undo), apply off until a file is opened', await visible('setup') && await dis('setupApply'));
     await click('#setupExport'); await sleep(900);
     check('saving says so', (await q('#setupResult')).includes('saved'), await q('#setupResult'));
