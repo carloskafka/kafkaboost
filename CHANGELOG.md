@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.6.0](https://github.com/carloskafka/kafkaboost/compare/v1.5.0...v1.6.0) (2026-12-26)
+
+
+### Features
+
+* **app:** GPU undervolt page with consents and Afterburner install ([#31](https://github.com/carloskafka/kafkaboost/issues/31)) ([d365e09](https://github.com/carloskafka/kafkaboost/commit/d365e095675d222e338e921448823b8795590c0e))
+* **scripts:** GPU undervolt engine with MSI Afterburner (off by default) ([#30](https://github.com/carloskafka/kafkaboost/issues/30)) ([6ade28f](https://github.com/carloskafka/kafkaboost/commit/6ade28fd3f28d1ab97e9b96c26b08f8539c8e7fe))
+
+
+### Bug Fixes
+
+* **scripts:** run the ThrottleStop watchdog in a headless console ([#27](https://github.com/carloskafka/kafkaboost/issues/27)) ([73c179e](https://github.com/carloskafka/kafkaboost/commit/73c179eb5947b9f0c83eb536c4161393525e8615))
+* **scripts:** start the 5-minute watchdog without waiting for a logon ([#29](https://github.com/carloskafka/kafkaboost/issues/29)) ([816a83e](https://github.com/carloskafka/kafkaboost/commit/816a83e9f8636073c8fad36713369ff8156ddf10))
+
 ## [1.5.0](https://github.com/carloskafka/kafkaboost/compare/v1.4.0...v1.5.0) (2026-10-15)
 
 
