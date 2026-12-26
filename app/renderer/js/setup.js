@@ -7,8 +7,8 @@
   let preview = null;   // setup-preview data
   let busy = false;
 
-  const confirm = (name) => KB.confirm({
-    title: t(`setup.confirm.${name}.title`), paragraphs: [t(`setup.confirm.${name}.body`)], ok: t(`setup.confirm.${name}.ok`), danger: true
+  const confirm = (name, args) => KB.confirm({
+    title: t(`setup.confirm.${name}.title`), paragraphs: [t(`setup.confirm.${name}.body`, args)], ok: t(`setup.confirm.${name}.ok`), danger: true
   });
 
   // the parts of the opened file that this PC can take and that are ticked
@@ -45,8 +45,9 @@
       part.rows.filter(Boolean).forEach((r) => {
         const tr = document.createElement('tr');
         const tweak = part.id === 'tweaks';
-        const key = tweak ? t(`tweak.${r.key}.title`) : part.id === 'throttlestop' ? r.key : t(`setup.row.${r.key}`);   // ini keys are shown as they are
-        const value = (v) => (tweak ? t(`setup.status.${v}`) : v);
+        // ini keys and app names are shown as they are
+        const key = tweak ? t(`tweak.${r.key}.title`) : part.id === 'throttlestop' || part.id === 'apps' ? r.key : t(`setup.${part.id === 'app' ? 'app' : 'row'}.${r.key}`);
+        const value = (v) => (tweak ? t(`setup.status.${v}`) : v === 'install' ? t('setup.toInstall') : v);
         tr.append(cell(key), cell(t('setup.change', { current: value(r.current), new: value(r.new) })));
         host.appendChild(tr);
       });
@@ -69,7 +70,7 @@
     if (busy) return;
     busy = true; render(); KB.showResult($('setupResult'), '', '');
     let res = null;
-    try { res = await action(); } finally { busy = false; render(); }
+    try { res = await action(); } catch { res = { ok: false }; } finally { busy = false; render(); }
     if (res) show(res);
   }
 
@@ -84,7 +85,8 @@
   // asks before closing Legion Toolkit, using untested values, turning VBS off or replacing newer settings, only when the step needs it
   const CONSENTS = {
     'msg.setup.closeNeeded': ['close', 'legionClose'], 'msg.setup.untested': ['untested', 'setupUntested'], 'msg.setup.vbsOn': ['vbs', 'setupDisableVbs'],
-    'msg.setup.gpuConsent': ['gpu', 'setupGpuConsent'], 'msg.setup.tweaksRisky': ['tweaks', 'setupRisky'],
+    'msg.setup.gpuConsent': ['gpu', 'setupGpuConsent'], 'msg.setup.autoCleanConsent': ['autoclean', 'setupAutoClean'], 'msg.setup.installConsent': ['install', 'setupInstall'],
+    'msg.setup.tweaksRisky': ['tweaks', 'setupRisky'],
     'msg.setup.changed': ['overwrite', 'setupOverwrite'], 'msg.setup.tsChanged': ['overwrite', 'setupOverwrite']
   };
   async function withConsents(run) {
@@ -92,13 +94,18 @@
     for (;;) {
       const res = await run(flags);
       const [name, flag] = CONSENTS[res.code] || [];
-      if (!name || flags[flag] || !(await confirm(name))) return res;
+      if (!name || flags[flag] || !(await confirm(name, res.args))) return res;
       flags[flag] = true;
     }
   }
 
   const apply = () => act(() => withConsents((flags) => window.kb.setup.apply({ ...flags, legionActivate: $('setupActivate').checked, setupItems: chosen().join(',') })));
-  const undo = () => act(() => withConsents((flags) => window.kb.runStep('setup-revert', flags)));
+  const undo = () => act(() => withConsents((flags) => window.kb.setup.undo(flags)));
+
+  // a long install reports each package, so the page does not look frozen
+  window.kb.apps.onProgress((p) => {
+    if (busy && KB.state.view === 'setup') KB.showResult($('setupResult'), 'ok', t('setup.installing', { done: p.done, total: p.total, id: p.id }));
+  });
 
   KB.registerView('setup', { onShow() { preview = null; $('setupActivate').checked = false; renderRows(); render(); KB.showResult($('setupResult'), '', ''); } });
   document.addEventListener('DOMContentLoaded', () => {

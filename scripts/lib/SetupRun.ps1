@@ -17,8 +17,9 @@ $script:SetupParts = [ordered]@{
 }
 
 function Get-SetupParts($Doc) {
-    $names = @($Doc.items.PSObject.Properties | ForEach-Object { $_.Name })
-    if (-not $names.Count -or ($names | Where-Object { -not $script:SetupParts.Contains($_) })) { Stop-Setup 'badFile' }
+    $all = @($Doc.items.PSObject.Properties | ForEach-Object { $_.Name })
+    $names = @($all | Where-Object { @('app', 'apps') -notcontains $_ })      # the app's own parts, handled by app\src\setup.js
+    if (-not $all.Count -or ($names | Where-Object { -not $script:SetupParts.Contains($_) })) { Stop-Setup 'badFile' }
     @($script:SetupParts.Keys | Where-Object { $names -contains $_ })
 }
 
@@ -79,7 +80,7 @@ function Get-SetupPreview([string]$Path) {
             }
             [pscustomobject]@{ id = $name; problem = $problem; rows = @($view.rows); vbsOn = [bool]$view.vbsOn; untested = [bool]$view.untested; canUndo = [bool]$view.canUndo }
         }
-        New-SetupResult 'preview' ([pscustomobject]@{ createdAt = "$($doc.createdAt)"; items = @($parts) })
+        New-SetupResult 'preview' ([pscustomobject]@{ createdAt = "$($doc.createdAt)"; items = @($parts | Where-Object { $_ }) })
     }
 }
 

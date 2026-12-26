@@ -55,6 +55,17 @@ Describe 'GPU and Windows settings parts of the setup file' {
         Assert-Equal $script:calls.Count 0 'nothing undone'
     }
 
+    It 'leaves the app''s own parts to the app' {
+        Enter-Sandbox
+        $null = Export-Setup $script:file
+        $d = Get-Content $script:file -Raw | ConvertFrom-Json
+        $d.items = [pscustomobject]@{ app = @{ autostart = $true } }
+        $d | ConvertTo-Json -Depth 10 | Set-Content $script:file -Encoding ASCII
+        $r = Get-SetupPreview $script:file
+        Assert-Equal $r.ok $true 'ok'
+        Assert-Equal @($r.data.items).Count 0 'no scripted part'
+    }
+
     It 'refuses another curve and unknown tweak ids' {
         Enter-Sandbox
         $null = Export-Setup $script:file
