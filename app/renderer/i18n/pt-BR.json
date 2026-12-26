@@ -1119,7 +1119,7 @@
   "setup.title": "Backup e restauração da configuração",
   "setup.intro": "Salve os ajustes e configurações deste notebook em um arquivo e recupere-os depois de reinstalar o Windows.",
   "setup.save.title": "Salvar a configuração deste notebook",
-  "setup.save.desc": "Salva o preset do Legion Toolkit, os ajustes do ThrottleStop, se a curva da GPU está ligada e os ajustes do Windows aplicados pelo KafkaBoost ou que já estejam assim. Guarde o arquivo em um lugar que sobreviva à formatação.",
+  "setup.save.desc": "Salva o preset do Legion Toolkit, os ajustes do ThrottleStop, se a curva da GPU está ligada e os ajustes do Windows aplicados pelo KafkaBoost ou que já estejam assim, as configurações do KafkaBoost e a lista dos seus aplicativos instalados. Guarde o arquivo em um lugar que sobreviva à formatação.",
   "setup.save.button": "Salvar arquivo",
   "setup.restore.title": "Restaurar de um arquivo",
   "setup.restore.desc": "Abra um arquivo para compará-lo com este notebook. Nada é gravado até você aplicar. O preset do Legion entra como um preset separado chamado KafkaBoost; os seus continuam.",
