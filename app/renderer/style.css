@@ -385,3 +385,15 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 .gpu-chart .curve-label { fill: var(--text); font-size: 12px; } .gpu-chart .curve-axis { fill: var(--muted); font-size: 11px; }
 .apply-hint { align-self: center; margin: 0; }
 #gpu .card > .check { margin-bottom: 12px; }
+
+/* ---- Counter-Strike 2: three numbered actions ---- */
+#cs2 { counter-reset: cs2step; }
+#cs2 > .card { counter-increment: cs2step; }
+#cs2 > .card h2::before { content: counter(cs2step) " · "; }
+#cs2 > details > summary, #cs2More > summary { cursor: pointer; color: var(--muted); }
+#cs2 .page-head p { margin: 2px 0; }
+#cs2 .clean-row { padding: 8px 12px; }
+#cs2More .clean-row { margin-top: 8px; }
+
+#cs2 .card details > summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
+#cs2 .page-head .tweaks-tools { flex: none; }

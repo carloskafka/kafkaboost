@@ -93,6 +93,11 @@
     if (!cat.length) return;
     if (!launchSel) launchSel = new Set(L.defaultLaunchSelection(cat));
     const list = $('cs2LaunchList'); list.textContent = '';
+    // the suggested ones are in view; disputed and placebo ones are one click away
+    const rest = cat.filter((o) => o.tier !== 'suggested');
+    const more = document.createElement('details'); more.id = 'cs2More'; more.open = rest.some((o) => launchSel.has(o.id));
+    const summary = document.createElement('summary'); summary.textContent = t('cs2.launch.more', { count: rest.length, names: rest.map((o) => o.text.split(' ')[0]).join(', ') });
+    more.append(summary);
     cat.forEach((o) => {
       const row = document.createElement('label'); row.className = 'clean-row'; row.dataset.id = o.id;
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = launchSel.has(o.id);
@@ -104,8 +109,9 @@
       head.append(code, ' ', tier);
       const hint = document.createElement('span'); hint.className = 'muted'; hint.textContent = t(`cs2.launch.opt.${o.id}`);
       text.append(head, hint);
-      row.append(cb, text); list.appendChild(row);
+      row.append(cb, text); (o.tier === 'suggested' ? list : more).appendChild(row);
     });
+    if (rest.length) list.appendChild(more);
     renderLaunchString();
   }
 

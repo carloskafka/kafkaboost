@@ -239,30 +239,25 @@
           <div>
             <div class="kicker" data-i18n="cs2.kicker">Gaming</div>
             <h1 data-i18n="cs2.title">Counter-Strike 2</h1>
-            <p class="muted" data-i18n="cs2.intro"></p>
+            <p id="cs2Loc" class="muted"></p>
+            <p><code id="cs2Exe" class="cs2-path"></code></p>
           </div>
-        </div>
-        <div class="card">
-          <h2 class="h2" data-i18n="cs2.honest.title"></h2>
-          <ul class="changes">
-            <li data-i18n="cs2.honest.1"></li><li data-i18n="cs2.honest.2"></li><li data-i18n="cs2.honest.3"></li><li data-i18n="cs2.honest.4"></li>
-          </ul>
-        </div>
-        <div class="card">
-          <h2 class="h2" data-i18n="cs2.loc.title"></h2>
-          <p id="cs2Loc" class="muted"></p>
-          <p><code id="cs2Exe" class="cs2-path"></code></p>
-          <div id="cs2LocResult" class="result" hidden></div>
-          <div class="actions left">
+          <div class="tweaks-tools">
             <button id="cs2Pick" class="btn small" type="button" data-i18n="cs2.loc.pick"></button>
             <button id="cs2Rescan" class="btn small ghost" type="button" data-i18n="cs2.loc.rescan"></button>
             <button id="cs2Forget" class="btn small ghost" type="button" data-i18n="cs2.loc.forget" hidden></button>
           </div>
         </div>
+        <div id="cs2LocResult" class="result" hidden></div>
+        <details><summary data-i18n="cs2.honest.title"></summary>
+          <ul class="changes">
+            <li data-i18n="cs2.honest.1"></li><li data-i18n="cs2.honest.2"></li><li data-i18n="cs2.honest.3"></li><li data-i18n="cs2.honest.4"></li>
+          </ul>
+        </details>
         <div id="cs2Gpu" class="card" hidden>
           <div class="cs2-head"><h2 class="h2" data-i18n="cs2.gpu.title"></h2><span id="cs2GpuStatus" class="chip status"></span></div>
           <p class="muted" data-i18n="cs2.gpu.desc"></p>
-          <p class="muted" data-i18n="cs2.gpu.where"></p>
+          <details><summary data-i18n="cs2.gpu.whereTitle"></summary><p class="muted" data-i18n="cs2.gpu.where"></p></details>
           <div id="cs2GpuResult" class="result" hidden></div>
           <div class="actions left">
             <button id="cs2GpuApply" class="btn primary" type="button" data-i18n="cs2.gpu.apply"></button>
