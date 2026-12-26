@@ -7,6 +7,8 @@
   let preview = null;   // setup-preview data
   let busy = false;
   let hasLast = false;  // a file opened earlier and not fully applied yet
+  let applied = false;  // the opened file was applied without problems
+  const opened = new Set();   // parts with the comparison table open
 
   // what KafkaBoost can get for a part that cannot be restored yet; the rest of the step is the user's (see setup.fix.*.hint)
   const FIXES = {
@@ -25,26 +27,25 @@
 
   function render() {
     $('setupPreview').hidden = !preview;
+    $('setupActivateRow').hidden = !preview;
+    const done = [!!preview, applied, applied], now = done.indexOf(false);
+    [...$('setupSteps').children].forEach((li, i) => { li.className = done[i] ? 'ok' : (i === now ? 'active' : ''); });
     $('setupApply').disabled = busy || !chosen().length;
     $('setupContinue').hidden = !hasLast || !!preview;
     ['setupExport', 'setupOpen', 'setupContinue', 'setupUndo'].forEach((id) => { $(id).disabled = busy; });
   }
 
-  function cell(text) { const td = document.createElement('td'); td.textContent = text; return td; }
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const has = (key) => (KB.dict[key] ?? KB.fallback[key]) !== undefined;
 
   // the install button (when there is something to install), what is left to do by hand, and a way to look again
-  function fixRow(code, fix) {
-    const tr = document.createElement('tr');
-    const td = document.createElement('td'); td.colSpan = 2;
-    const hint = document.createElement('p'); hint.className = 'muted'; hint.textContent = t(`setup.fix.${code.split('.').pop()}`);
-    td.append(hint);
-    const button = (cls, text, run) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.addEventListener('click', run); td.append(b);
-    };
+  function fixBox(code, fix) {
+    const box = el('div', 'setup-fixes');
+    box.append(el('p', 'muted', t(`setup.fix.${code.split('.').pop()}`)));
+    const button = (cls, text, run) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', run); box.append(b); };
     if (fix.name) button('btn small primary setup-fix', t('setup.fix.install', { name: fix.name }), () => getTool(fix));
     button('btn small ghost setup-again', t('setup.fix.again'), reopen);
-    tr.append(td);
-    return tr;
+    return box;
   }
 
   function getTool(fix) {
@@ -57,44 +58,73 @@
   }
 
   async function load(res) {
-    if (res) { preview = res.ok ? res.data : null; renderRows(); }
+    if (res) { preview = res.ok ? res.data : null; applied = false; renderRows(); }
     hasLast = !!(await window.kb.setup.last());
     return res;
   }
 
   const reopen = () => act(async () => load(await window.kb.setup.reopen()));
 
-  // one tick box per part, then what it would change
+  // readable names and values: the file's internal keys and true/false are never shown
+  function rowName(part, key) {
+    if (part === 'tweaks') return t(`tweak.${key}.title`);
+    if (part === 'apps') return key;
+    if (part === 'throttlestop') return has(`setup.ini.${key}`) ? t(`setup.ini.${key}`) : key;
+    return t(`setup.${part === 'app' ? 'app' : 'row'}.${key}`);
+  }
+  function rowValue(part, value) {
+    if (part === 'tweaks') return t(`setup.status.${value}`);
+    if (value === 'install') return t('setup.toInstall');
+    if (value === 'true' || value === 'false') return t(value === 'true' ? 'setup.on' : 'setup.off');
+    return value;
+  }
+
+  const changes = (part) => part.rows.filter((r) => r && r.current !== r.new);
+
+  // one line under the part's name: the first two changes, then how many more
+  function summary(part) {
+    const list = changes(part);
+    if (!list.length) return t('setup.same');
+    const text = list.slice(0, 2).map((r) => `${rowName(part.id, r.key)}: ${t('setup.change', { current: rowValue(part.id, r.current), new: rowValue(part.id, r.new) })}`);
+    if (list.length > 2) text.push(t('setup.more', { count: list.length - 2 }));
+    return text.join(' · ');
+  }
+
+  function table(part) {
+    const d = el('details', 'setup-diff'); d.open = opened.has(part.id);
+    d.addEventListener('toggle', () => { if (d.open) opened.add(part.id); else opened.delete(part.id); });
+    d.append(el('summary', '', t('setup.compare')));
+    const tb = el('table', 'kv');
+    const line = (cells, tag) => { const tr = el('tr'); cells.forEach((c) => tr.append(el(tag, '', c))); tb.append(tr); };
+    line([t('setup.col.setting'), t('setup.col.now'), t('setup.col.file')], 'th');
+    part.rows.filter(Boolean).forEach((r) => line([rowName(part.id, r.key), rowValue(part.id, r.current), rowValue(part.id, r.new)], 'td'));
+    d.append(tb);
+    return d;
+  }
+
+  // one block per part: the tick, what it is, what changes, and the full comparison one click away
   function renderRows() {
     const host = $('setupRows');
     host.textContent = '';
-    (preview ? preview.items : []).forEach((part) => {
-      const head = document.createElement('tr');
-      const label = document.createElement('label'); label.className = 'check';
-      const box = document.createElement('input'); box.type = 'checkbox'; box.dataset.part = part.id;
+    const parts = preview ? preview.items : [];
+    $('setupCount').textContent = preview ? t('setup.count', { parts: parts.length, changes: parts.reduce((n, p) => n + changes(p).length, 0) }) : '';
+    parts.forEach((part) => {
+      const block = el('div', 'setup-part'); block.dataset.part = part.id;
+      const label = el('label', 'check');
+      const box = el('input'); box.type = 'checkbox'; box.dataset.part = part.id;
       box.checked = !part.problem; box.disabled = !!part.problem;
       box.addEventListener('change', render);
-      const name = document.createElement('strong'); name.textContent = t(`setup.part.${part.id}`);
-      label.append(box, name);
-      const first = document.createElement('td'); first.append(label);
-      head.append(first, cell(part.problem ? t(part.problem, part.problemArgs || {}) : part.untested ? t('setup.untested') : ''));
-      host.appendChild(head);
+      label.append(box, el('strong', '', t(`setup.part.${part.id}`)));
+      if (part.untested && !part.problem) label.append(el('span', 'chip risk-advanced', t('setup.untested')));
+      if (part.id === 'gpu' && !part.problem) label.append(el('span', 'chip risk-risky', t('setup.risky')));
+      block.append(label);
+      block.append(el('p', 'muted setup-sum', part.problem ? t(part.problem, part.problemArgs || {}) : summary(part)));
       const fix = FIXES[part.problem];
-      if (fix) host.appendChild(fixRow(part.problem, fix));
-      if (part.id === 'throttlestop' && !part.problem) {   // what KafkaBoost can see (VBS) and what it cannot (BIOS)
-        const note = document.createElement('tr');
-        const td = cell(t(part.vbsOn ? 'setup.ts.vbsOn' : 'setup.ts.vbsOff')); td.colSpan = 2; td.className = 'muted';
-        note.append(td); host.appendChild(note);
-      }
-      part.rows.filter(Boolean).forEach((r) => {
-        const tr = document.createElement('tr');
-        const tweak = part.id === 'tweaks';
-        // ini keys and app names are shown as they are
-        const key = tweak ? t(`tweak.${r.key}.title`) : part.id === 'throttlestop' || part.id === 'apps' ? r.key : t(`setup.${part.id === 'app' ? 'app' : 'row'}.${r.key}`);
-        const value = (v) => (tweak ? t(`setup.status.${v}`) : v === 'install' ? t('setup.toInstall') : v);
-        tr.append(cell(key), cell(t('setup.change', { current: value(r.current), new: value(r.new) })));
-        host.appendChild(tr);
-      });
+      if (fix) block.append(fixBox(part.problem, fix));
+      // what KafkaBoost can see (VBS) and what it cannot (BIOS)
+      if (part.id === 'throttlestop' && !part.problem) block.append(el('p', 'muted setup-note', t(part.vbsOn ? 'setup.ts.vbsOn' : 'setup.ts.vbsOff')));
+      if (part.rows.filter(Boolean).length) block.append(table(part));
+      host.append(block);
     });
   }
 
@@ -106,6 +136,9 @@
     const problems = [['setup.skipped', data.skipped], ['setup.failed', data.failed]].flatMap(([key, list]) => (list || []).filter(Boolean)
       .map((s) => t(key, { part: t(`setup.part.${s.id}`), reason: KB.message(s) })));
     KB.showResult($('setupResult'), res.ok && !problems.length ? 'ok' : 'fail', [...lines, ...problems].join(' '));
+    if (String(res.code).startsWith('msg.setup.applied')) applied = !!res.ok && !problems.length;
+    else if (String(res.code).startsWith('msg.setup.reverted')) applied = false;
+    render();
     $('setupResult').scrollIntoView({ block: 'nearest' });
   }
 
@@ -150,7 +183,7 @@
   });
 
   KB.registerView('setup', { onShow() {
-    preview = null; $('setupActivate').checked = false; renderRows(); render(); KB.showResult($('setupResult'), '', '');
+    preview = null; applied = false; opened.clear(); $('setupActivate').checked = false; renderRows(); render(); KB.showResult($('setupResult'), '', '');
     window.kb.setup.last().then((v) => { hasLast = !!v; render(); });
   } });
   document.addEventListener('DOMContentLoaded', () => {

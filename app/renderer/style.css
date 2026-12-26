@@ -451,3 +451,19 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 #appsGrid .app-card p { grid-column: 2; font-size: 12.5px; color: var(--muted); }
 #appsGrid .app-card .app-actions { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
 #bloatCard > summary { cursor: pointer; font-weight: 600; }
+
+/* ---- Setup file ---- */
+.setup-save { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.setup-save p { margin: 4px 0 0; }
+.setup-save .btn { flex: none; }
+.setup-part { padding: 10px 0; border-top: 1px solid var(--line); }
+.setup-part .check .chip { margin-left: 4px; }
+.setup-sum, .setup-note { margin: 2px 0 0 27px; font-size: 12.5px; }
+.setup-diff, .setup-fixes { margin: 6px 0 0 27px; }
+.setup-diff > summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.setup-diff th { text-align: left; color: var(--muted); font-size: 12px; padding: 4px 24px 4px 0; }
+.setup-bar .actions { justify-content: flex-end; }
+#setupActivateRow[hidden] { display: none; }
+
+.setup-save .actions { flex: none; margin: 0; }
+#setup .stepper { margin: 4px 0 12px; }
