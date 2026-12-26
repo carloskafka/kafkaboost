@@ -610,6 +610,7 @@
   "sensors.updated": "Updated {time} (about every 2 s while this screen is open)",
   "sensors.pausedAt": "Paused, last reading {time}",
   "sensors.count": "{count} sensors",
+  "sensors.all": "All readings with min and max",
   "sensors.demo": "Demo data, not from this PC",
   "sensors.col.value": "Now",
   "sensors.col.min": "Min",

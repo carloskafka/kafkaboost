@@ -441,6 +441,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await click('#sensorsGetBtn'); await sleep(2600);
   check('after the download the live cards appear', await visible('sensorsMain') && !(await visible('sensorsGet')) && (await rows('.sensors-group')) === 5, await rows('.sensors-group'));
   check('sensors are grouped: CPU, graphics card, board, memory, disks', (await js(win, "[...document.querySelectorAll('.sensors-group')].map((e) => e.textContent).join('|')")) === 'CPU|Graphics card|Motherboard and fans|Memory|Disks');
+  check('each part shows its main numbers, with every reading folded under them', (await rows('.sensor-card .shl')) >= 8 && (await js(win, "[...document.querySelectorAll('.sensor-all')].every((d) => !d.open)")) && (await q('.sensor-card .shl b')).length > 0);
   check('demo data is labelled as not from this PC', await visible('sensorsDemo'));
   const tempNow = () => js(win, "document.querySelector('.srow[data-type=Temperature] .sval').textContent");
   const t0 = await tempNow();
