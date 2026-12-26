@@ -27,6 +27,17 @@ $script:SetupMessages = @{
     vbsOn       = 'Virtualization-based security is on, so the undervolt would be ignored.'
     untested    = 'The file has tuning values that differ from the ones KafkaBoost tested.'
     tsWriteFailed = 'ThrottleStop.ini could not be written. The previous file is back; parts applied before it stay and can be undone.'
+    noAfterburner = 'MSI Afterburner was not found. Install it first (Optimizations, GPU undervolt).'
+    noProfile   = 'MSI Afterburner has no saved curve. Open it, click Save, then 1.'
+    wrongGpu    = 'This GPU curve is only for the RTX 4090 Laptop.'
+    gpuConsent  = 'The GPU curve needs your consent.'
+    tweaksRisky = 'Some of the Windows settings lower security and need your consent.'
+    tweaksFailed = 'These Windows settings could not be changed: {names}.'
+    gpuOther    = 'MSI Afterburner already has another curve. Set it on the GPU undervolt page first.'
+    appliedPartly = 'Some parts were applied and some were not.'
+    appliedPartlyReboot = 'Some parts were applied and some were not. Restart Windows so the applied ones can work.'
+    revertedPartly = 'Some parts were undone and some were not.'
+    partError   = '{detail}'
     tsChanged   = 'ThrottleStop settings changed since KafkaBoost wrote them. Confirm to replace them with the backup.'
     nothing     = 'Nothing to undo.'
     changed     = 'Legion Toolkit settings changed since KafkaBoost wrote them. Confirm to replace them with the backup.'
@@ -55,6 +66,7 @@ function Invoke-SetupGuarded([scriptblock]$Action) {
     catch {
         $name = $_.Exception.Data['setup']
         if (-not $name) { throw }
+        if ($_.Exception.Data['result']) { return $_.Exception.Data['result'] }      # another engine's own refusal
         New-SetupResult $name $null $_.Exception.Data['args'] $false
     }
 }

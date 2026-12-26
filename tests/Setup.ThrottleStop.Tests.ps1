@@ -2,10 +2,12 @@
 Describe 'ThrottleStop part of the setup file' {
     BeforeAll {
         . (Join-Path $PSScriptRoot 'Setup.ps1')
-        foreach ($f in 'SetupFile', 'Legion', 'SetupTs', 'SetupRun') { . (Join-Path $root "scripts\lib\$f.ps1") }
+        foreach ($f in 'SetupFile', 'Legion', 'SetupTs', 'SetupExtras', 'SetupRun') { . (Join-Path $root "scripts\lib\$f.ps1") }
 
         function Enter-Sandbox {
             $script:dir = New-Sandbox
+            $script:SetupGpu.State = { [pscustomobject]@{ ok = $true; data = [pscustomobject]@{ applied = $null } } }
+            $script:SetupTweaks.List = { @() }
             $script:TsDir = $script:dir
             $script:LegionFile = Join-Path $script:dir 'no-godmode.json'
             $script:SetupDataDir = Join-Path $script:dir 'data'

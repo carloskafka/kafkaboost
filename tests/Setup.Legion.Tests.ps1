@@ -5,6 +5,7 @@ Describe 'Legion preset in the setup file' {
         . (Join-Path $root 'scripts\lib\SetupFile.ps1')
         . (Join-Path $root 'scripts\lib\Legion.ps1')
         . (Join-Path $root 'scripts\lib\SetupTs.ps1')
+        . (Join-Path $root 'scripts\lib\SetupExtras.ps1')
         . (Join-Path $root 'scripts\lib\SetupRun.ps1')
 
         function New-Limit($v, $min, $max, $steps = @()) { @{ Value = $v; Min = $min; Max = $max; Step = 1; Steps = $steps; DefaultValue = $v } }
@@ -16,6 +17,8 @@ Describe 'Legion preset in the setup file' {
         }
         function Enter-Sandbox {
             $script:dir = New-Sandbox
+            $script:SetupGpu.State = { [pscustomobject]@{ ok = $true; data = [pscustomobject]@{ applied = $null } } }
+            $script:SetupTweaks.List = { @() }
             $script:TsDir = Join-Path $script:dir 'nothing'
             $script:LegionFile = Join-Path $script:dir 'godmode.json'
             $script:SetupDataDir = Join-Path $script:dir 'data'
