@@ -15,11 +15,11 @@ Live tuning (profile 0, saved in `ThrottleStop.ini`, applied at every logon by t
 | Setting | Value |
 |---|---|
 | Undervolt core / P-cache / E-cache | -100 / -100 / -90 mV, V/F point 1 (800 MHz) +100 mV |
-| Turbo caps | P-cores 47x (4.7 GHz), E-cores 36x (3.6 GHz) |
+| Turbo caps | P-cores 54x with 1-2 cores busy, 52x above (5.4 / 5.2 GHz), E-cores 36x (3.6 GHz). Raised from the measured 47x on 2026-12-26 at the owner's request, **not yet verified**; go back to 47x (`0x2F2F2F2F`) if WHEA errors or crashes appear |
 | Power limits | PL1 65 W / PL2 85 W |
 | Always running | logon trigger + 5-minute watchdog, highest privileges, never a second copy |
 
-The same values are in `config/ThrottleStop.settings.ini` (17 keys, verified identical to the live INI on 2026-10-10). They are
+The same values are in `config/ThrottleStop.settings.ini` (17 keys; verified identical to the live INI on 2026-10-10, before the turbo caps were raised). They are
 specific to this chip: **do not present them as valid for another CPU** (presets per CPU family are a roadmap item, see below).
 
 ## Rules (do not break)

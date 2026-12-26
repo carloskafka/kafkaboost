@@ -170,7 +170,7 @@ logon. Only one copy runs at a time.
 | CPU Core / P-cache undervolt | −100 mV / −100 mV |
 | E-cache undervolt | −90 mV |
 | V/F point 1 (800 MHz) "mV Boost" | +100 mV |
-| P-core / E-core turbo cap | 47x (4.7 GHz) / 36x (3.6 GHz) |
+| P-core / E-core turbo cap | 54x (1-2 cores) and 52x / 36x (3.6 GHz). Not yet verified: the measured results above used 47x |
 | PL1 / PL2 | 65 W / 85 W |
 | IccMax (core) | 511.75 A (max) |
 

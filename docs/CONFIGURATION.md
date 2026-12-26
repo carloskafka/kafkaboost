@@ -46,8 +46,8 @@ VFPoint110=0x0CC00000      ; V/F point 1 (800 MHz) core = +100 mV ("mV Boost")
 IccMaxNew00=0x000007FF     ; core current limit = max (511.75 A); cache planes already max
 PowerLimitEAX0=0x00DF8208  ; PL1 = 65 W  (bits[14:0] = W x 8)
 PowerLimitEDX0=0x004282A8  ; PL2 = 85 W
-OneAD_EAX0=0x2F2F2F2F      ; P-core turbo groups 1-4 = 47x
-OneAD_EDX0=0x2F2F2F2F      ; P-core turbo groups 5-8 = 47x
+OneAD_EAX0=0x34343636      ; P-core turbo groups 1-2 = 54x, 3-4 = 52x (not yet verified; 47x = 0x2F2F2F2F)
+OneAD_EDX0=0x34343434      ; P-core turbo groups 5-8 = 52x
 Six50_EAX0=0x00000024      ; E-core turbo = 36x
 NoSetPL=0xE                ; TPL controls enabled for profile 0 (see docs/TROUBLESHOOTING.md: "Disable Controls")
 SaveOnExit=2
