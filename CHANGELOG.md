@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.7.0](https://github.com/carloskafka/kafkaboost/compare/v1.6.0...v1.7.0) (2026-12-26)
+
+
+### Features
+
+* add KafkaBoost settings and installed apps to the setup file ([#39](https://github.com/carloskafka/kafkaboost/issues/39)) ([14ef08f](https://github.com/carloskafka/kafkaboost/commit/14ef08f0b326cc47c67bbf7df0f9b640a8bd6be4))
+* add the GPU curve and Windows settings to the setup file ([#38](https://github.com/carloskafka/kafkaboost/issues/38)) ([d869b50](https://github.com/carloskafka/kafkaboost/commit/d869b506bcb7777f6c920ff0a464fb8319108f2d))
+* back up and restore the Legion Toolkit preset from a setup file ([#36](https://github.com/carloskafka/kafkaboost/issues/36)) ([e6c663c](https://github.com/carloskafka/kafkaboost/commit/e6c663c56d594dba7c9e393a2529cd569ead00ee))
+* back up and restore the ThrottleStop tuning with the setup file ([#37](https://github.com/carloskafka/kafkaboost/issues/37)) ([7195de5](https://github.com/carloskafka/kafkaboost/commit/7195de5557c4e58ee70f9771d15e065539b4aeaa))
+* **config:** default P-core turbo caps 54x (1-2 cores) and 52x ([#35](https://github.com/carloskafka/kafkaboost/issues/35)) ([f498593](https://github.com/carloskafka/kafkaboost/commit/f498593880ae03eec0f363ef824f4886561ac389))
+* guide a restore on a freshly installed PC ([#40](https://github.com/carloskafka/kafkaboost/issues/40)) ([17db966](https://github.com/carloskafka/kafkaboost/commit/17db96648b9a2e1d7530a1a74c71718e5176579e))
+* undoing a restore says when to restart and that VBS stays off ([#41](https://github.com/carloskafka/kafkaboost/issues/41)) ([92101fe](https://github.com/carloskafka/kafkaboost/commit/92101feda740985d609533029dd7729f4ba7bc72))
+
+
+### Bug Fixes
+
+* **app:** say that the setup file holds the settings and the installed app list ([#42](https://github.com/carloskafka/kafkaboost/issues/42)) ([79189dd](https://github.com/carloskafka/kafkaboost/commit/79189ddf4527ec54d63e9033f84e1da942733fd7))
+* **scripts:** health check keeps the user's own tuning values ([#33](https://github.com/carloskafka/kafkaboost/issues/33)) ([753a1db](https://github.com/carloskafka/kafkaboost/commit/753a1dbb7af814c2d8cd0db18156df4aafb3a75d))
+
 ## [1.6.0](https://github.com/carloskafka/kafkaboost/compare/v1.5.0...v1.6.0) (2026-12-26)
 
 
