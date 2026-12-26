@@ -1,0 +1,82 @@
+# The four setup steps over the parts of a setup file. Every part is checked, including its consents, before the
+# first one is written. Dot-source after lib\SetupFile.ps1, lib\Legion.ps1 and lib\SetupTs.ps1.
+
+$script:SetupParts = [ordered]@{
+    legion       = @{ available = { Test-LegionAvailable }; export = { Get-LegionExport }; preview = { param($i) Get-LegionPreview $i }
+                      check = { param($i, $c) Test-LegionApply $i $c }; apply = { param($i, $c) $null = Invoke-LegionApply $i $c; $false }
+                      canUndo = { Test-LegionUndo }; checkUndo = { param($c) Test-LegionRevert $c }; undo = { param($c) $null = Invoke-LegionRevert $c } }
+    throttlestop = @{ available = { Test-TsAvailable }; export = { Get-TsExport }; preview = { param($i) Get-TsPreview $i }
+                      check = { param($i, $c) Test-TsApply $i $c }; apply = { param($i, $c) Invoke-TsApply $i $c }
+                      canUndo = { Test-TsUndo }; checkUndo = { param($c) Test-TsRevert $c }; undo = { param($c) $null = Invoke-TsRevert $c } }
+}
+
+function Get-SetupParts($Doc) {
+    $names = @($Doc.items.PSObject.Properties | ForEach-Object { $_.Name })
+    if (-not $names.Count -or ($names | Where-Object { -not $script:SetupParts.Contains($_) })) { Stop-Setup 'badFile' }
+    @($script:SetupParts.Keys | Where-Object { $names -contains $_ })
+}
+
+function Export-Setup([string]$Path) {
+    Invoke-SetupGuarded {
+        Assert-SetupModel
+        $items = @{}; $skipped = @(); $first = $null
+        foreach ($name in $script:SetupParts.Keys) {
+            if (-not (& $script:SetupParts[$name].available)) { continue }
+            try { $items[$name] = & $script:SetupParts[$name].export }
+            catch {      # one part that cannot be saved must not stop the others; it is reported
+                if (-not $_.Exception.Data['setup']) { throw }
+                if (-not $first) { $first = $_ }
+                $skipped += [pscustomobject]@{ id = $name; code = "msg.setup.$($_.Exception.Data['setup'])"; args = $_.Exception.Data['args'] }
+            }
+        }
+        if (-not $items.Count) { if ($first) { throw $first.Exception }; Stop-Setup 'nothingToSave' }
+        Write-SetupFile $Path $items
+        $onSystem = [IO.Path]::GetPathRoot($Path) -eq "$env:SystemDrive\"
+        New-SetupResult $(if ($onSystem) { 'exportedOnSystemDrive' } else { 'exported' }) ([pscustomobject]@{ items = @($script:SetupParts.Keys | Where-Object { $items.ContainsKey($_) }); skipped = @($skipped) })
+    }
+}
+
+# A part this PC cannot take yet (app not installed) is shown with its reason; a bad value refuses the whole file.
+function Get-SetupPreview([string]$Path) {
+    Invoke-SetupGuarded {
+        Assert-SetupModel
+        $doc = Read-SetupFile $Path
+        $parts = foreach ($name in Get-SetupParts $doc) {
+            $view = $null; $problem = $null
+            try { $view = & $script:SetupParts[$name].preview $doc.items.$name }
+            catch {
+                if (@('noLegion', 'noThrottleStop') -notcontains $_.Exception.Data['setup']) { throw }
+                $problem = "msg.setup.$($_.Exception.Data['setup'])"
+            }
+            [pscustomobject]@{ id = $name; problem = $problem; rows = @($view.rows); vbsOn = [bool]$view.vbsOn; untested = [bool]$view.untested; canUndo = [bool]$view.canUndo }
+        }
+        New-SetupResult 'preview' ([pscustomobject]@{ createdAt = "$($doc.createdAt)"; items = @($parts) })
+    }
+}
+
+function Invoke-SetupApply([string]$Path, [string]$Items, [switch]$CloseLegion, [switch]$Activate, [switch]$DisableVbs, [switch]$Untested) {
+    Invoke-SetupGuarded {
+        Assert-SetupModel
+        $doc = Read-SetupFile $Path
+        $parts = @(Get-SetupParts $doc)
+        if ($Items) { $wanted = $Items -split ','; $parts = @($parts | Where-Object { $wanted -contains $_ }) }
+        if (-not $parts.Count) { Stop-Setup 'noItems' }
+        $consent = @{ close = [bool]$CloseLegion; activate = [bool]$Activate; disableVbs = [bool]$DisableVbs; untested = [bool]$Untested }
+        foreach ($name in $parts) { $null = & $script:SetupParts[$name].check $doc.items.$name $consent }
+        $reboot = $false
+        foreach ($name in $parts) { if (& $script:SetupParts[$name].apply $doc.items.$name $consent) { $reboot = $true } }
+        New-SetupResult $(if ($reboot) { 'appliedReboot' } else { 'applied' }) ([pscustomobject]@{ items = $parts; reboot = $reboot })
+    }
+}
+
+function Invoke-SetupRevert([switch]$CloseLegion, [switch]$Overwrite) {
+    Invoke-SetupGuarded {
+        $parts = @($script:SetupParts.Keys | Where-Object { & $script:SetupParts[$_].canUndo })
+        if (-not $parts.Count) { return (New-SetupResult 'nothing') }
+        Initialize-SetupDataDir
+        $consent = @{ close = [bool]$CloseLegion; overwrite = [bool]$Overwrite }
+        foreach ($name in $parts) { $null = & $script:SetupParts[$name].checkUndo $consent }
+        foreach ($name in $parts) { & $script:SetupParts[$name].undo $consent }
+        New-SetupResult 'reverted' ([pscustomobject]@{ items = $parts })
+    }
+}

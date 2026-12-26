@@ -11,22 +11,50 @@
     title: t(`setup.confirm.${name}.title`), paragraphs: [t(`setup.confirm.${name}.body`)], ok: t(`setup.confirm.${name}.ok`), danger: true
   });
 
+  // the parts of the opened file that this PC can take and that are ticked
+  const chosen = () => [...document.querySelectorAll('#setupRows input[data-part]:checked')].map((c) => c.dataset.part);
+
   function render() {
     $('setupPreview').hidden = !preview;
-    $('setupApply').disabled = busy || !preview;
+    $('setupApply').disabled = busy || !chosen().length;
     ['setupExport', 'setupOpen', 'setupUndo'].forEach((id) => { $(id).disabled = busy; });
+  }
+
+  function cell(text) { const td = document.createElement('td'); td.textContent = text; return td; }
+
+  // one tick box per part, then what it would change
+  function renderRows() {
     const host = $('setupRows');
     host.textContent = '';
-    (preview ? preview.rows : []).forEach((r) => {
-      const tr = document.createElement('tr');
-      const a = document.createElement('td'); a.textContent = t(`setup.row.${r.key}`);
-      const b = document.createElement('td'); b.textContent = t('setup.change', { current: r.current, new: r.new });
-      tr.append(a, b); host.appendChild(tr);
+    (preview ? preview.items : []).forEach((part) => {
+      const head = document.createElement('tr');
+      const label = document.createElement('label'); label.className = 'check';
+      const box = document.createElement('input'); box.type = 'checkbox'; box.dataset.part = part.id;
+      box.checked = !part.problem; box.disabled = !!part.problem;
+      box.addEventListener('change', render);
+      const name = document.createElement('strong'); name.textContent = t(`setup.part.${part.id}`);
+      label.append(box, name);
+      const first = document.createElement('td'); first.append(label);
+      head.append(first, cell(part.problem ? t(part.problem) : part.untested ? t('setup.untested') : ''));
+      host.appendChild(head);
+      if (part.id === 'throttlestop' && !part.problem) {   // what KafkaBoost can see (VBS) and what it cannot (BIOS)
+        const note = document.createElement('tr');
+        const td = cell(t(part.vbsOn ? 'setup.ts.vbsOn' : 'setup.ts.vbsOff')); td.colSpan = 2; td.className = 'muted';
+        note.append(td); host.appendChild(note);
+      }
+      part.rows.filter(Boolean).forEach((r) => {
+        const tr = document.createElement('tr');
+        const key = part.id === 'legion' ? t(`setup.row.${r.key}`) : r.key;   // ini keys are shown as they are
+        tr.append(cell(key), cell(t('setup.change', { current: r.current, new: r.new })));
+        host.appendChild(tr);
+      });
     });
   }
 
   function show(res) {
-    KB.showResult($('setupResult'), res.ok ? 'ok' : 'fail', KB.message(res) || t('common.failed'));
+    const skipped = ((res.data && res.data.skipped) || []).filter(Boolean)
+      .map((s) => t('setup.skipped', { part: t(`setup.part.${s.id}`), reason: KB.message(s) }));
+    KB.showResult($('setupResult'), res.ok && !skipped.length ? 'ok' : 'fail', [KB.message(res) || t('common.failed'), ...skipped].join(' '));
     $('setupResult').scrollIntoView({ block: 'nearest' });
   }
 
@@ -43,26 +71,29 @@
 
   const open = () => act(async () => {
     const res = await window.kb.setup.open();
-    if (res) preview = res.ok ? res.data : null;
+    if (res) { preview = res.ok ? res.data : null; renderRows(); }
     return res;
   });
 
-  // asks before closing Legion Toolkit or replacing newer settings, only when the step says it needs it
+  // asks before closing Legion Toolkit, using untested values, turning VBS off or replacing newer settings, only when the step needs it
+  const CONSENTS = {
+    'msg.setup.closeNeeded': ['close', 'legionClose'], 'msg.setup.untested': ['untested', 'setupUntested'], 'msg.setup.vbsOn': ['vbs', 'setupDisableVbs'],
+    'msg.setup.changed': ['overwrite', 'setupOverwrite'], 'msg.setup.tsChanged': ['overwrite', 'setupOverwrite']
+  };
   async function withConsents(run) {
     const flags = {};
     for (;;) {
       const res = await run(flags);
-      const need = res.code === 'msg.setup.closeNeeded' && !flags.legionClose ? 'close'
-        : res.code === 'msg.setup.changed' && !flags.setupOverwrite ? 'overwrite' : null;
-      if (!need || !(await confirm(need))) return res;
-      flags[need === 'close' ? 'legionClose' : 'setupOverwrite'] = true;
+      const [name, flag] = CONSENTS[res.code] || [];
+      if (!name || flags[flag] || !(await confirm(name))) return res;
+      flags[flag] = true;
     }
   }
 
-  const apply = () => act(() => withConsents((flags) => window.kb.setup.apply({ ...flags, legionActivate: $('setupActivate').checked })));
+  const apply = () => act(() => withConsents((flags) => window.kb.setup.apply({ ...flags, legionActivate: $('setupActivate').checked, setupItems: chosen().join(',') })));
   const undo = () => act(() => withConsents((flags) => window.kb.runStep('setup-revert', flags)));
 
-  KB.registerView('setup', { onShow() { preview = null; $('setupActivate').checked = false; render(); KB.showResult($('setupResult'), '', ''); } });
+  KB.registerView('setup', { onShow() { preview = null; $('setupActivate').checked = false; renderRows(); render(); KB.showResult($('setupResult'), '', ''); } });
   document.addEventListener('DOMContentLoaded', () => {
     $('openSetup').addEventListener('click', () => KB.showView('setup'));
     $('backFromSetup').addEventListener('click', () => KB.showView('optimizations'));
