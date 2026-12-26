@@ -44,17 +44,23 @@
       }
       part.rows.filter(Boolean).forEach((r) => {
         const tr = document.createElement('tr');
-        const key = part.id === 'legion' ? t(`setup.row.${r.key}`) : r.key;   // ini keys are shown as they are
-        tr.append(cell(key), cell(t('setup.change', { current: r.current, new: r.new })));
+        const tweak = part.id === 'tweaks';
+        const key = tweak ? t(`tweak.${r.key}.title`) : part.id === 'throttlestop' ? r.key : t(`setup.row.${r.key}`);   // ini keys are shown as they are
+        const value = (v) => (tweak ? t(`setup.status.${v}`) : v);
+        tr.append(cell(key), cell(t('setup.change', { current: value(r.current), new: value(r.new) })));
         host.appendChild(tr);
       });
     });
   }
 
   function show(res) {
-    const skipped = ((res.data && res.data.skipped) || []).filter(Boolean)
-      .map((s) => t('setup.skipped', { part: t(`setup.part.${s.id}`), reason: KB.message(s) }));
-    KB.showResult($('setupResult'), res.ok && !skipped.length ? 'ok' : 'fail', [KB.message(res) || t('common.failed'), ...skipped].join(' '));
+    const data = res.data || {};
+    const names = (ids) => ids.map((id) => t(`setup.part.${id}`)).join(', ');
+    const lines = [KB.message(res) || t('common.failed')];
+    if (String(res.code).startsWith('msg.setup.exported')) lines.push(t('setup.saved', { parts: names(data.items || []) }));
+    const problems = [['setup.skipped', data.skipped], ['setup.failed', data.failed]].flatMap(([key, list]) => (list || []).filter(Boolean)
+      .map((s) => t(key, { part: t(`setup.part.${s.id}`), reason: KB.message(s) })));
+    KB.showResult($('setupResult'), res.ok && !problems.length ? 'ok' : 'fail', [...lines, ...problems].join(' '));
     $('setupResult').scrollIntoView({ block: 'nearest' });
   }
 
@@ -78,6 +84,7 @@
   // asks before closing Legion Toolkit, using untested values, turning VBS off or replacing newer settings, only when the step needs it
   const CONSENTS = {
     'msg.setup.closeNeeded': ['close', 'legionClose'], 'msg.setup.untested': ['untested', 'setupUntested'], 'msg.setup.vbsOn': ['vbs', 'setupDisableVbs'],
+    'msg.setup.gpuConsent': ['gpu', 'setupGpuConsent'], 'msg.setup.tweaksRisky': ['tweaks', 'setupRisky'],
     'msg.setup.changed': ['overwrite', 'setupOverwrite'], 'msg.setup.tsChanged': ['overwrite', 'setupOverwrite']
   };
   async function withConsents(run) {

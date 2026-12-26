@@ -328,20 +328,23 @@ resetSetup();
 function setupStep(step, opts) {
   const s = state.setup;
   const res = (ok, name, data) => ({ logs: [], res: { ok, code: 'msg.setup.' + name, args: {}, message: 'demo', data: data || null } });
-  if (step === 'setup-export') return res(true, 'exported', { items: ['legion', 'throttlestop'] });
+  if (step === 'setup-export') return res(true, 'exported', { items: ['legion', 'throttlestop', 'gpu', 'tweaks'] });
   if (step === 'setup-preview') {
     return res(true, 'preview', { createdAt: '2026-12-26T12:00:00', items: [
       { id: 'legion', problem: null, untested: false, rows: [
         { key: 'CPULongTermPowerLimit', current: '70', new: '65' }, { key: 'CPUShortTermPowerLimit', current: '119', new: '85' },
         { key: 'CPUTemperatureLimit', current: '97', new: '90' }, { key: 'fan', current: '1 2 3 4 5 6 7 8 9 10', new: '1 2 3 4 5 6 7 9 9 10' }] },
       { id: 'throttlestop', problem: null, untested: true, rows: [
-        { key: 'FIVRVoltage00', current: '0 mV', new: '-99.6 mV' }, { key: 'PowerLimitEAX0', current: '157 W', new: '65 W' }] }] });
+        { key: 'FIVRVoltage00', current: '0 mV', new: '-99.6 mV' }, { key: 'PowerLimitEAX0', current: '157 W', new: '65 W' }] },
+      { id: 'gpu', problem: null, untested: false, rows: [{ key: 'curve', current: '-', new: '1950 MHz / 799 mV' }, { key: 'startup', current: 'false', new: 'true' }] },
+      { id: 'tweaks', problem: null, untested: false, rows: [{ key: 'fast-startup-off', current: 'inactive', new: 'active' }] }] });
   }
-  const parts = String(opts.setupItems || 'legion,throttlestop').split(',');
+  const parts = String(opts.setupItems || 'legion,throttlestop,gpu,tweaks').split(',');
   if (step === 'setup-apply') {
     if (parts.includes('legion') && s.running && !opts.legionClose) return res(false, 'closeNeeded');
     if (parts.includes('throttlestop') && !opts.setupUntested) return res(false, 'untested');
     if (parts.includes('throttlestop') && s.vbs && !opts.setupDisableVbs) return res(false, 'vbsOn');
+    if (parts.includes('gpu') && !opts.setupGpuConsent) return res(false, 'gpuConsent');
     s.canUndo = true;
     const reboot = parts.includes('throttlestop') && s.vbs;
     if (reboot) s.vbs = false;

@@ -45,6 +45,8 @@ param(
     [string]$SetupItems,       # setup-apply: comma separated parts to restore (legion,throttlestop); empty = all in the file
     [switch]$SetupDisableVbs,  # setup-apply: the user agreed to turn VBS off (WSL2 and Docker stop working)
     [switch]$SetupUntested,    # setup-apply: the user agreed to tuning values KafkaBoost has not tested
+    [switch]$SetupGpuConsent,  # setup-apply / setup-revert: the user agreed to change the GPU curve (NVIDIA auto tuning off, Afterburner closed)
+    [switch]$SetupRisky,       # setup-apply: the user agreed to Windows settings that lower security
     [string]$SessionStopFile,  # session: recording ends when this file appears
     [int]$SessionIntervalSec = 5,
     [int]$SessionMaxSec = 21600,
@@ -64,6 +66,7 @@ if (-not $SettingsFile) { $SettingsFile = Join-Path $root '..\config\ThrottleSto
 . (Join-Path $root 'lib\SetupFile.ps1')
 . (Join-Path $root 'lib\Legion.ps1')
 . (Join-Path $root 'lib\SetupTs.ps1')
+. (Join-Path $root 'lib\SetupExtras.ps1')
 . (Join-Path $root 'lib\SetupRun.ps1')
 . (Join-Path $root 'lib\Hwinfo.ps1')
 . (Join-Path $root 'lib\Rammap.ps1')
@@ -345,8 +348,8 @@ try {
         }
         'setup-export' { $script:TsDir = $InstallDir; Complete-GpuStep (Export-Setup $SetupFile) }
         'setup-preview' { $script:TsDir = $InstallDir; Complete-GpuStep (Get-SetupPreview $SetupFile) }
-        'setup-apply' { $script:TsDir = $InstallDir; Complete-GpuStep (Invoke-SetupApply $SetupFile -Items $SetupItems -CloseLegion:$LegionClose -Activate:$LegionActivate -DisableVbs:$SetupDisableVbs -Untested:$SetupUntested) }
-        'setup-revert' { $script:TsDir = $InstallDir; Complete-GpuStep (Invoke-SetupRevert -CloseLegion:$LegionClose -Overwrite:$SetupOverwrite) }
+        'setup-apply' { $script:TsDir = $InstallDir; Complete-GpuStep (Invoke-SetupApply $SetupFile -Items $SetupItems -CloseLegion:$LegionClose -Activate:$LegionActivate -DisableVbs:$SetupDisableVbs -Untested:$SetupUntested -Gpu:$SetupGpuConsent -Risky:$SetupRisky) }
+        'setup-revert' { $script:TsDir = $InstallDir; Complete-GpuStep (Invoke-SetupRevert -CloseLegion:$LegionClose -Overwrite:$SetupOverwrite -Gpu:$SetupGpuConsent) }
         'gpu-state' { Complete-GpuStep (Get-GpuState) }
         'gpu-preview' { Complete-GpuStep (Get-GpuPreview) }
         'gpu-apply' { Complete-GpuStep (Invoke-GpuApply -AllowRisky:$AllowRisky -AutoTuningOff:$GpuAutoTuningOff -CloseAfterburner:$GpuCloseAfterburner -Overwrite:$GpuOverwrite) }

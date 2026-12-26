@@ -570,7 +570,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('saving says so', (await q('#setupResult')).includes('saved'), await q('#setupResult'));
     await click('#setupOpen'); await sleep(900);
     check('opening a file shows current and new values', !(await dis('setupApply')) && (await q('#setupRows')).includes('Fan curve'), await q('#setupRows'));
-    check('each part has its own tick', (await js(win, "document.querySelectorAll('#setupRows input[data-part]:checked').length")) === 2);
+    check('each part has its own tick', (await js(win, "document.querySelectorAll('#setupRows input[data-part]:checked').length")) === 4);
     const title = () => js(win, "document.getElementById('confirmDlg').open ? document.getElementById('cfTitle').textContent : ''");
     await click('#setupApply'); await sleep(900);
     await answer(false);
@@ -580,10 +580,13 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('untested values are asked about', (await title()).includes('not tested'), await title());
     await answer(true);
     check('turning VBS off is asked about', (await title()).includes('virtualization'), await title());
+    await answer(true);
+    check('changing the GPU curve is asked about', (await title()).includes('GPU curve'), await title());
     await answer(true); await sleep(600);
     check('after consent everything is applied and a restart is asked for', demo.state.setup.canUndo && (await q('#setupResult')).includes('Restart Windows'), await q('#setupResult'));
     await click('#setupRows input[data-part=legion]'); await sleep(200);
-    await click('#setupRows input[data-part=throttlestop]'); await sleep(200);
+    for (const id of ['throttlestop', 'gpu', 'tweaks']) await click(`#setupRows input[data-part=${id}]`);
+    await sleep(200);
     check('with nothing ticked, apply is off', await dis('setupApply'));
     await click('#setupUndo'); await sleep(900);
     await answer(true); await sleep(600);
