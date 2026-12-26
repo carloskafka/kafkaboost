@@ -1119,7 +1119,7 @@
   "setup.title": "Setup backup and restore",
   "setup.intro": "Save this laptop’s tuning and settings to a file and put them back after reinstalling Windows.",
   "setup.save.title": "Save this laptop’s setup",
-  "setup.save.desc": "Saves the Legion Toolkit preset, the ThrottleStop tuning, whether the GPU curve is on, and the Windows settings applied by KafkaBoost or already in that state. Keep the file somewhere that survives a format.",
+  "setup.save.desc": "Saves the Legion Toolkit preset, the ThrottleStop tuning, whether the GPU curve is on, and the Windows settings applied by KafkaBoost or already in that state, KafkaBoost’s own settings and the list of your installed apps. Keep the file somewhere that survives a format.",
   "setup.save.button": "Save setup file",
   "setup.restore.title": "Restore from a file",
   "setup.restore.desc": "Open a setup file to compare it with this laptop. Nothing is written until you apply. The Legion preset is added as a separate preset named KafkaBoost; your own presets stay.",
