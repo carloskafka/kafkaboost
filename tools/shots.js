@@ -48,6 +48,7 @@ async function run({ win, dir, shot, js, sleep, demo, settings, PLATFORM }) {
     await click('#fix'); await sleep(1300); await shot(win, out('health-fixed'));
     await click('[data-view=analysis]'); await sleep(1300); await shot(win, out('analysis'));
     await click('[data-view=optimizations]'); await sleep(1200); await shot(win, out('optimizations'));
+    await click('.tab[data-view=tweaks]'); await sleep(900);
     await js(win, "document.getElementById('tweakSearch').scrollIntoView({ block: 'start' }); document.querySelector('main, .main, body').scrollTop = 0; window.scrollTo(0,0); 0");
     await js(win, "document.querySelector('.tweaks-head').scrollIntoView({ block: 'start' }); 0"); await sleep(300); await shot(win, out('tweaks'));
     // Counter-Strike 2 preset: wait until the view is visible AND filled in (location read, both option lists drawn) before shooting
@@ -63,7 +64,7 @@ async function run({ win, dir, shot, js, sleep, demo, settings, PLATFORM }) {
     await js(win, "document.getElementById('cs2Launch').scrollIntoView({ block: 'start' }); 0"); await sleep(500); await shot(win, out('cs2-launch'));
     demo.resetCs2();
     // Memory cleanup (RAMMap): first the page before RAMMap is downloaded, then after a demo install and one action with its history
-    await click('[data-view=optimizations]'); await sleep(900); await click('#openRammap'); await until("!document.getElementById('rammap').hidden && !document.getElementById('rammapGet').hidden"); await sleep(500);
+    await click('[data-view=optimizations]'); await sleep(900); await click('.tab[data-view=memory]'); await sleep(300); await click('#memOpenRammap'); await until("!document.getElementById('rammap').hidden && !document.getElementById('rammapGet').hidden"); await sleep(500);
     await js(win, "document.querySelector('.main').scrollTop = 0; 0"); await sleep(300); await shot(win, out('rammap'));
     await click('#rammapAgree'); await sleep(200); await click('#rammapDownload'); await until("!document.getElementById('rammapActionsCard').hidden"); await sleep(500);
     await js(win, "document.querySelectorAll('#rammapActions .rammap-row .btn')[4].click(); 0"); await sleep(500); await click('#cfOk'); await until("!document.getElementById('rammapHistoryCard').hidden"); await sleep(600);
@@ -77,7 +78,7 @@ async function run({ win, dir, shot, js, sleep, demo, settings, PLATFORM }) {
     demo.resetGpu();
     // Setup backup and restore: a file opened for comparison
     demo.resetSetup();
-    await click('[data-view=optimizations]'); await sleep(900); await click('#openSetup'); await sleep(500);
+    await click('[data-view=setup]'); await sleep(500);
     await click('#setupOpen'); await until("!document.getElementById('setupPreview').hidden"); await sleep(400);
     await js(win, "document.querySelector('.main').scrollTop = 0; 0"); await sleep(300); await shot(win, out('setup'));
     demo.resetSetup();

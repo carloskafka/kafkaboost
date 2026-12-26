@@ -5,6 +5,7 @@
   const { $, t } = KB;
   const ALL = 'all';
   let tweaks = [], admin = true, cat = ALL, query = '', busy = false, loading = false;
+  const open = new Set();                                       // rows whose explanation is shown
   const dropCache = () => KB.lastDrop('tweaks');   // the last known list (shared with the Dashboard) is shown at once; never trusted for changes
 
   // ---- confirmation dialog (promise based) ----------------------------------------------------------------------
@@ -67,9 +68,9 @@
   function card(x) {
     const el = document.createElement('article'); el.className = 'tweak' + (x.status === 'unavailable' ? ' unavailable' : ''); el.dataset.id = x.id;
     const top = document.createElement('div'); top.className = 'tweak-top';
+    const head = document.createElement('button'); head.type = 'button'; head.className = 'tweak-more';
     const risk = document.createElement('span'); risk.className = 'chip risk-' + x.risk; risk.textContent = t(`opt.level.${x.risk}`);
-    const grow = document.createElement('span'); grow.className = 'grow';
-    top.append(risk, grow);
+    top.append(head, risk);
     if (x.status === 'partial') { const p = document.createElement('span'); p.className = 'chip'; p.textContent = t('tweaks.partial'); top.append(p); }
     const sw = document.createElement('label'); sw.className = 'switch';
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = x.status === 'active'; cb.disabled = busy || loading || x.status === 'unavailable';
@@ -79,7 +80,10 @@
     top.append(sw);
     const h = document.createElement('h3'); h.textContent = title(x.id);
     const p = document.createElement('p'); p.textContent = desc(x.id);
-    el.append(top, h, p);
+    head.append(h, p); head.setAttribute('aria-expanded', String(open.has(x.id)));
+    head.addEventListener('click', () => { if (open.has(x.id)) open.delete(x.id); else open.add(x.id); el.classList.toggle('open'); head.setAttribute('aria-expanded', String(open.has(x.id))); });
+    if (open.has(x.id)) el.classList.add('open');
+    el.append(top);
     const notes = [];
     if (x.status === 'unavailable') notes.push(t('tweaks.unavailable'));
     if (x.needsReboot) notes.push(t('tweaks.reboot'));
@@ -92,10 +96,21 @@
     renderChips();
     const grid = $('tweakGrid'); grid.textContent = '';
     const shown = tweaks.filter(matches);
-    shown.forEach((x) => grid.appendChild(card(x)));
+    // one block per category; risky tweaks have their own block at the end, whatever their category
+    const group = (name, list, all, cls) => {
+      if (!list.length) return;
+      const box = document.createElement('section'); box.className = 'card tweak-group' + (cls ? ' ' + cls : '');
+      const h = document.createElement('h2'); h.className = 'h2';
+      h.textContent = t('tweaks.group', { name, on: all.filter((x) => x.status === 'active').length, total: all.length });
+      box.append(h, ...list.map(card)); grid.appendChild(box);
+    };
+    const normal = tweaks.filter((x) => x.risk !== 'risky');
+    [...new Set(normal.map((x) => x.category))].forEach((c) => group(t(`tweak.cat.${c}`), shown.filter((x) => x.category === c && x.risk !== 'risky'), normal.filter((x) => x.category === c)));
+    group(t('opt.level.risky'), shown.filter((x) => x.risk === 'risky'), tweaks.filter((x) => x.risk === 'risky'), 'risky');
     const avail = tweaks.filter((x) => x.status !== 'unavailable');
     const on = avail.filter((x) => x.status === 'active').length;
     $('tweakSummary').textContent = tweaks.length ? t('tweaks.summary', { on, total: avail.length, shown: shown.length }) : '';
+    $('tweakCount').textContent = tweaks.length ? t('tweaks.count', { on, total: avail.length }) : '';
     $('tweakRecommended').disabled = busy || loading || !tweaks.length;
     if (tweaks.length && !shown.length) $('tweakSummary').textContent = t('tweaks.none');
   }
@@ -163,7 +178,7 @@
     if (!ok) return { status: 'cancelled' };
     const res = await window.kb.runStep('tweaks-recommended', {});
     dropCache();
-    if (KB.state.view !== 'optimizations') load().catch(() => {});   // started from the Dashboard: refresh the list (and its cache) in the background
+    if (KB.state.view !== 'tweaks') load().catch(() => {});   // started from the Dashboard: refresh the list (and its cache) in the background
     return { status: 'done', res };
   };
 
@@ -177,10 +192,19 @@
   }
 
   KB.loadTweaks = load;   // boot.js reads the list in the background so the page is ready when it is opened
-  KB.registerView('optimizations', { onShow() { if (KB.renderOptStatus) KB.renderOptStatus(); load(); } });
+  // the overview says whether the GPU curve is in place
+  async function gpuChip() {
+    if (!KB.featureOn('optimizations')) return;
+    const res = await window.kb.runStep('gpu-state', {});
+    const chip = $('optGpuState'); const on = res && res.data && res.data.profile === 'target';
+    chip.hidden = !(res && res.data); chip.textContent = t(on ? 'opt.gpu.on' : 'opt.gpu.off'); chip.className = 'chip status' + (on ? ' ok' : '');
+  }
+  KB.registerView('optimizations', { onShow() { if (KB.renderOptStatus) KB.renderOptStatus(); load(); gpuChip().catch(() => {}); } });
+  KB.registerView('tweaks', { onShow() { load(); } });
   document.addEventListener('DOMContentLoaded', () => {
     $('tweakSearch').addEventListener('input', () => { query = $('tweakSearch').value.trim(); render(); });
     $('tweakRecommended').addEventListener('click', applyRecommended);
+    $('openTweaks').addEventListener('click', () => KB.showView('tweaks'));
   });
   KB.onSettingsChanged(() => { if (tweaks.length) render(); });
 })();

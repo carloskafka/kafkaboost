@@ -73,6 +73,23 @@ function Test-TsValue([string]$Key, [string]$Value, $Tested) {
     }
 }
 
+# the applied values of a ThrottleStop.ini in words, for the Tune overview ($null when none of them is there)
+function Get-TsSummary([string[]]$Lines) {
+    $v = @{}
+    foreach ($line in $Lines) { if ($line -match '^([A-Za-z0-9_]+)=(.*)$' -and -not $v.ContainsKey($Matches[1])) { $v[$Matches[1]] = $Matches[2].Trim() } }
+    $mv = @(foreach ($k in 'FIVRVoltage00', 'FIVRVoltage20', 'FIVRVoltage50') { if ($v[$k]) { $n = ConvertFrom-TsHex $v[$k]; if ($null -ne $n) { [int][math]::Round((ConvertFrom-TsOffset $n)) } } })
+    $ratios = @(foreach ($k in 'OneAD_EAX0', 'OneAD_EDX0') { if ($v[$k]) { $n = ConvertFrom-TsHex $v[$k]; if ($null -ne $n) { Get-TsBytes $n } } })
+    $one = { param($k) if ($v[$k]) { Format-TsValue $k $v[$k] } }
+    $out = [ordered]@{
+        undervolt = $(if ($mv.Count) { ($mv -join ' / ') + ' mV' })
+        boostP    = $(if ($ratios.Count) { @($ratios | Sort-Object -Unique -Descending | ForEach-Object { "${_}x" }) -join ' / ' })
+        boostE    = (& $one 'Six50_EAX0') -replace ' x$', 'x'
+        power     = @((& $one 'PowerLimitEAX0'), (& $one 'PowerLimitEDX0') | Where-Object { $_ }) -join ' / '
+    }
+    if (-not ($out.Values | Where-Object { $_ })) { return $null }
+    [pscustomobject]$out
+}
+
 # what a value means, for the preview
 function Format-TsValue([string]$Key, [string]$Value) {
     $n = ConvertFrom-TsHex $Value

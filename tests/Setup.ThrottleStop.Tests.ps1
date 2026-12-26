@@ -155,3 +155,14 @@ Describe 'ThrottleStop part of the setup file' {
         Assert-Equal (Invoke-SetupApply $script:file -Items 'legion').code 'msg.setup.noItems' 'nothing chosen'
     }
 }
+
+Describe 'Get-TsSummary' {
+    It 'words the undervolt, turbo ratios and power limits of an INI' {
+        $s = Get-TsSummary (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\config\ThrottleStop.settings.ini'))
+        $s.undervolt | Should -Be '-100 / -100 / -90 mV'
+        $s.boostP | Should -Be '54x / 52x'
+        $s.boostE | Should -Be '36x'
+        $s.power | Should -Be '65 W / 85 W'
+        Get-TsSummary @('Nothing=1') | Should -BeNullOrEmpty
+    }
+}

@@ -10,8 +10,19 @@
   const state = { index: 0, status: STEPS.map(() => 'idle'), zipPath: null, download: true, disableVbs: true, vbsRan: false, started: false };
 
   // ---- card status on the Optimizations page ------------------------------------------------------------------
+  function renderTuneValues(v) {
+    const dl = $('tuneValues'); dl.textContent = ''; dl.hidden = !v;
+    if (!v) return;
+    ['undervolt', 'boostP', 'boostE', 'power'].filter((k) => v[k]).forEach((k) => {
+      const box = document.createElement('div');
+      const dt = document.createElement('dt'); dt.textContent = t(`opt.tune.${k}`);
+      const dd = document.createElement('dd'); dd.textContent = v[k];
+      box.append(dt, dd); dl.append(box);
+    });
+  }
   KB.renderOptStatus = function () {
     const chip = $('optStatus'); const h = KB.state.health;
+    renderTuneValues(h && h.tuning);
     if (!h) { setText(chip, t('opt.status.checking')); chip.className = 'chip status'; return; }
     if (h.installed === false) { setText(chip, t('opt.status.notSetUp')); chip.className = 'chip status none'; }
     else if (h.verdict === 'ok') { setText(chip, t('opt.status.optimized')); chip.className = 'chip status ok'; }
