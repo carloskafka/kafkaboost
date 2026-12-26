@@ -83,10 +83,19 @@
   KB.getHardware.reset = () => { hardwareReq = null; };
 
   // ---- navigation -----------------------------------------------------------------------------------------------
-  // The wizard and the finish screen belong to the Optimizations section of the sidebar.
+  // Side menu: seven groups, each with its pages as tabs. The first page of a group is where its menu button goes.
+  const GROUPS = {
+    home: ['health', 'analysis'], tune: ['optimizations', 'wizard', 'gpu', 'cs2'], monitor: ['sensors', 'memory', 'insights'],
+    maintain: ['cleanup', 'apps'], backup: ['setup', 'restore'], settings: ['settings'], help: ['help']
+  };
+  const TAB_OF = { rammap: 'memory', finish: 'wizard' };   // pages without a tab of their own light up this one
+  // Which feature switch (info.features) a page without one of its own follows.
   const NAV_OF = { wizard: 'optimizations', finish: 'optimizations', cs2: 'optimizations', rammap: 'optimizations', gpu: 'optimizations', setup: 'optimizations' };
   const WINDOWS_ONLY = ['optimizations', 'cleanup', 'restore', 'sensors', 'insights', 'wizard', 'finish', 'cs2', 'rammap', 'gpu', 'setup', 'memory'];
   const ALL_VIEWS = ['health', 'analysis', 'optimizations', 'cleanup', 'wizard', 'finish', 'restore', 'sensors', 'insights', 'cs2', 'rammap', 'gpu', 'setup', 'memory', 'apps', 'settings', 'help'];
+
+  // The page a side-menu button opens: the first one of its group that works on this OS.
+  KB.groupHome = (group) => GROUPS[group].find((v) => KB.featureOn(v)) || GROUPS[group][0];
 
   KB.registerView = (name, def) => { KB.views[name] = def || {}; };
   KB.featureOn = (view) => { const f = KB.state.info && KB.state.info.features; if (!f) return true; return f[NAV_OF[view] || view] !== false; };
@@ -95,8 +104,15 @@
     const prev = KB.state.view;
     if (prev !== name && KB.views[prev] && KB.views[prev].onHide) KB.views[prev].onHide();   // lets a live screen stop its timer
     KB.state.view = name;
-    const section = NAV_OF[name] || name;
-    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === section));
+    const tab = TAB_OF[name] || name;
+    const group = Object.keys(GROUPS).find((g) => GROUPS[g].includes(tab));
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.group === group));
+    document.querySelectorAll('.tabs').forEach((bar) => { bar.hidden = bar.dataset.tabs !== group; });
+    document.querySelectorAll('.tab').forEach((b) => {
+      const on = b.dataset.view === tab;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     const blocked = !KB.featureOn(name);
     ALL_VIEWS.forEach((v) => { const el = KB.$(v); if (el) el.hidden = blocked || v !== name; });
     KB.$('windowsOnly').hidden = !blocked;

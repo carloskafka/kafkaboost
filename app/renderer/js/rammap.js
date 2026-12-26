@@ -134,7 +134,7 @@
   KB.registerView('rammap', { onShow() { load(); } });
   document.addEventListener('DOMContentLoaded', () => {
     $('openRammap').addEventListener('click', () => KB.showView('rammap'));
-    $('backFromRammap').addEventListener('click', () => KB.showView('optimizations'));
+    $('backFromRammap').addEventListener('click', () => KB.showView('memory'));
     $('rammapAgree').addEventListener('change', render);
     $('rammapDownload').addEventListener('click', download);
     $('rammapRefresh').addEventListener('click', load);

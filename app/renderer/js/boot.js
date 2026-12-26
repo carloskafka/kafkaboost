@@ -20,10 +20,12 @@
   });
 
   document.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => window.kb.openExternal(b.dataset.link)));
-  document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => {
-    KB.showView(b.dataset.view);
-    if (b.dataset.view === 'health' && KB.featureOn('optimizations')) KB.runHealth();
-  }));
+  const go = (view) => {
+    KB.showView(view);
+    if (view === 'health' && KB.featureOn('optimizations')) KB.runHealth();
+  };
+  document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => go(KB.groupHome(b.dataset.group))));
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
   $('themeBtn').addEventListener('click', () => KB.saveSetting({ theme: KB.resolvedTheme() === 'dark' ? 'light' : 'dark' }));
 
   if (info.platform === 'win32' && !info.isAdmin) {

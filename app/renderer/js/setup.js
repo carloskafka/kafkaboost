@@ -155,7 +155,6 @@
   } });
   document.addEventListener('DOMContentLoaded', () => {
     $('openSetup').addEventListener('click', () => KB.showView('setup'));
-    $('backFromSetup').addEventListener('click', () => KB.showView('optimizations'));
     $('setupExport').addEventListener('click', save);
     $('setupOpen').addEventListener('click', open);
     $('setupContinue').addEventListener('click', reopen);

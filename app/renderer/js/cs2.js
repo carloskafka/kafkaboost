@@ -181,7 +181,6 @@
   KB.registerView('cs2', { onShow() { load(); } });
   document.addEventListener('DOMContentLoaded', () => {
     $('openCs2').addEventListener('click', () => KB.showView('cs2'));
-    $('backFromCs2').addEventListener('click', () => KB.showView('optimizations'));
     $('cs2Pick').addEventListener('click', pick);
     $('cs2Rescan').addEventListener('click', load);
     $('cs2Forget').addEventListener('click', forget);
