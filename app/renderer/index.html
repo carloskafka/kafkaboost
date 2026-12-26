@@ -410,44 +410,45 @@
             <p class="muted" data-i18n="gpu.intro"></p>
           </div>
         </header>
-        <div class="card changes">
-          <h2 class="h2" data-i18n="gpu.honest.title"></h2>
+        <div class="result warn changes">
           <ul>
             <li data-i18n="gpu.honest.1"></li><li data-i18n="gpu.honest.2"></li><li data-i18n="gpu.honest.3"></li>
           </ul>
         </div>
+        <ol id="gpuSteps" class="stepper">
+          <li data-i18n="gpu.step.ready"></li><li data-i18n="gpu.step.preview"></li><li data-i18n="gpu.step.apply"></li>
+        </ol>
+        <p id="gpuGuidance" class="muted" hidden></p>
+        <div id="gpuResult" class="result" hidden></div>
+        <div class="actions left"><button id="gpuInstall" class="btn primary" type="button" data-i18n="gpu.install.button" hidden></button></div>
         <div class="card">
-          <h2 class="h2" data-i18n="gpu.state.title"></h2>
-          <table class="kv" id="gpuState"></table>
-          <p id="gpuGuidance" class="muted" hidden></p>
-          <div id="gpuResult" class="result" hidden></div>
-          <div class="actions left">
-            <button id="gpuInstall" class="btn primary" type="button" data-i18n="gpu.install.button" hidden></button>
-            <button id="gpuRefresh" class="btn small ghost" type="button" data-i18n="gpu.state.refresh"></button>
-          </div>
-        </div>
-        <div class="card">
-          <h2 class="h2" data-i18n="gpu.curve.title"></h2>
+          <div class="cs2-head"><h2 class="h2" data-i18n="gpu.curve.title"></h2><button id="gpuPreview" class="btn" type="button" data-i18n="gpu.curve.preview" disabled></button></div>
           <p class="muted" data-i18n="gpu.curve.desc"></p>
-          <div class="actions left"><button id="gpuPreview" class="btn" type="button" data-i18n="gpu.curve.preview" disabled></button></div>
           <div id="gpuPreviewOut" hidden>
+            <svg id="gpuChart" class="gpu-chart" viewBox="0 0 800 220" role="img"></svg>
             <table class="kv" id="gpuSummary"></table>
             <details><summary data-i18n="gpu.curve.points"></summary><table class="kv" id="gpuPoints"></table></details>
           </div>
+        </div>
+        <div class="card">
+          <h2 class="h2" data-i18n="gpu.step.apply"></h2>
           <label class="check"><input type="checkbox" id="gpuTuningOff"><span data-i18n="gpu.curve.tuningOff"></span></label>
           <div class="actions left">
             <button id="gpuApply" class="btn primary" type="button" data-i18n="gpu.curve.apply" disabled></button>
             <button id="gpuRollback" class="btn" type="button" data-i18n="gpu.curve.rollback"></button>
+            <span id="gpuApplyHint" class="muted apply-hint"></span>
           </div>
-        </div>
-        <div class="card">
-          <h2 class="h2" data-i18n="gpu.startup.title"></h2>
-          <div class="set-row">
-            <div class="row-text"><label class="row-title" for="gpuStartup" data-i18n="gpu.startup.toggle"></label></div>
+          <div class="set-row row">
+            <div class="row-text"><label class="row-title" for="gpuStartup" data-i18n="gpu.startup.toggle"></label><div class="row-hint" data-i18n="gpu.startup.hint"></div></div>
             <label class="switch"><input type="checkbox" id="gpuStartup" disabled><span class="slider"></span></label>
           </div>
-          <p class="muted" data-i18n="gpu.startup.hint"></p>
         </div>
+        <details class="fold"><summary data-i18n="gpu.state.title"></summary>
+          <div class="card">
+            <table class="kv" id="gpuState"></table>
+            <div class="actions left"><button id="gpuRefresh" class="btn small ghost" type="button" data-i18n="gpu.state.refresh"></button></div>
+          </div>
+        </details>
       </section>
 
       <!-- ===== CPU thermal tuning wizard (opened from Optimizations) ===== -->
