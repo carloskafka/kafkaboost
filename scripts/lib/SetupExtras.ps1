@@ -175,8 +175,17 @@ function Test-SetupTweaksUndo { [bool](Get-SetupJournal 'tweaks') }
 function Invoke-SetupTweaksRevert($Consent) {
     $left = @((Get-SetupJournal 'tweaks').ids | Where-Object { $_ })
     [array]::Reverse($left)
-    $failed = @()
-    foreach ($id in $left) { if (-not (& $script:SetupTweaks.Set $id $false).ok) { $failed += $id } }
-    if ($failed.Count) { Set-SetupJournal 'tweaks' @{ ids = $failed }; Stop-Setup 'tweaksFailed' @{ names = ($failed -join ', ') } }
+    $failed = @(); $reboot = $false
+    foreach ($id in $left) {
+        $r = & $script:SetupTweaks.Set $id $false
+        if (-not $r.ok) { $failed += $id } elseif ($r.needsReboot) { $reboot = $true }
+    }
+    if ($failed.Count) {
+        Set-SetupJournal 'tweaks' @{ ids = $failed }
+        $e = New-Object System.InvalidOperationException('tweaks')
+        $e.Data['setup'] = 'tweaksFailed'; $e.Data['args'] = @{ names = ($failed -join ', ') }; $e.Data['reboot'] = $reboot
+        throw $e
+    }
     Remove-SetupJournal 'tweaks'
+    return $reboot
 }

@@ -81,6 +81,7 @@ Describe 'ThrottleStop part of the setup file' {
         Assert-Equal $script:events.Count 0 'nothing run'
         Assert-Equal (Invoke-SetupApply $script:file -Untested -DisableVbs).code 'msg.setup.appliedReboot' 'applied'
         Assert-Equal ($script:events -join ',') 'vbs off' 'vbs turned off'
+        Assert-Equal (Invoke-SetupRevert).code 'msg.setup.revertedVbsOff' 'undo says VBS stays off'
     }
 
     It 'adds the autostart task when it is missing, and undo removes it' {
