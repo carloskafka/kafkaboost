@@ -570,12 +570,17 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('saving says so', (await q('#setupResult')).includes('saved'), await q('#setupResult'));
     await click('#setupOpen'); await sleep(900);
     check('opening a file shows current and new values', !(await dis('setupApply')) && (await q('#setupRows')).includes('Fan curve'), await q('#setupRows'));
-    check('each part has its own tick', (await js(win, "document.querySelectorAll('#setupRows input[data-part]:checked').length")) === 4);
+    check('each part has its own tick', (await js(win, "document.querySelectorAll('#setupRows input[data-part]:checked').length")) === 6);
     const title = () => js(win, "document.getElementById('confirmDlg').open ? document.getElementById('cfTitle').textContent : ''");
     await click('#setupApply'); await sleep(900);
+    check('automatic RAM cleaning is asked about', (await title()).includes('cleaning'), await title());
     await answer(false);
-    check('declining to close Legion Toolkit writes nothing', !demo.state.setup.canUndo);
+    check('declining a consent writes nothing', !demo.state.setup.canUndo);
     await click('#setupApply'); await sleep(900);
+    await answer(true);
+    check('installing apps is asked about', (await title()).includes('Install'), await title());
+    await answer(true);
+    check('closing Legion Toolkit is asked about', (await title()).includes('Close'), await title());
     await answer(true);
     check('untested values are asked about', (await title()).includes('not tested'), await title());
     await answer(true);
@@ -585,7 +590,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     await answer(true); await sleep(600);
     check('after consent everything is applied and a restart is asked for', demo.state.setup.canUndo && (await q('#setupResult')).includes('Restart Windows'), await q('#setupResult'));
     await click('#setupRows input[data-part=legion]'); await sleep(200);
-    for (const id of ['throttlestop', 'gpu', 'tweaks']) await click(`#setupRows input[data-part=${id}]`);
+    for (const id of ['throttlestop', 'gpu', 'tweaks', 'app', 'apps']) await click(`#setupRows input[data-part=${id}]`);
     await sleep(200);
     check('with nothing ticked, apply is off', await dis('setupApply'));
     await click('#setupUndo'); await sleep(900);
