@@ -51,6 +51,17 @@ Read this before changing anything.
 - LatencyMon is secondary: the newest distinct report shows interrupt-to-process 6432 us, ISR 705 us (Wdf01000), DPC 1583 us;
   several saved reports were byte-identical copies, so check hashes before trusting "new" captures.
 
+## GPU undervolt: undo by hand
+
+Use this if the app cannot roll back, or games or the driver crash and the curve comes back at every sign-in. These steps were not tested on hardware. Run PowerShell as administrator.
+
+1. Delete the startup task: `Unregister-ScheduledTask -TaskName KafkaBoost_GpuUndervolt -Confirm:$false`.
+2. Close MSI Afterburner (from its tray icon).
+3. Copy the backup `%ProgramData%\LegionTuningGpu\original.cfg` (after an earlier rollback it is named `original.<stamp>.cfg`; or a `before.<stamp>.cfg`) **over** the existing `VEN_10DE&DEV_*.cfg` in `C:\Program Files (x86)\MSI Afterburner\Profiles`, keeping that file name. Quote the path, because of the `&`. This replaces every profile slot in the file.
+4. Apply the restored profile 1: `& 'C:\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe' -Profile1`.
+
+Roll back before you uninstall KafkaBoost: uninstalling leaves the startup task.
+
 ## Test protocol, stop conditions and rollback
 
 Carried over from the original review plan, because they are still the right way to change anything:
