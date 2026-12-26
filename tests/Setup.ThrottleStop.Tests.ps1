@@ -157,12 +157,16 @@ Describe 'ThrottleStop part of the setup file' {
 }
 
 Describe 'Get-TsSummary' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot 'Setup.ps1')
+        . (Join-Path $root 'scripts\lib\SetupTs.ps1')
+    }
     It 'words the undervolt, turbo ratios and power limits of an INI' {
         $s = Get-TsSummary (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\config\ThrottleStop.settings.ini'))
-        $s.undervolt | Should -Be '-100 / -100 / -90 mV'
-        $s.boostP | Should -Be '54x / 52x'
-        $s.boostE | Should -Be '36x'
-        $s.power | Should -Be '65 W / 85 W'
-        Get-TsSummary @('Nothing=1') | Should -BeNullOrEmpty
+        Assert-Equal $s.undervolt '-100 / -100 / -90 mV' 'undervolt'
+        Assert-Equal $s.boostP '54x / 52x' 'boostP'
+        Assert-Equal $s.boostE '36x' 'boostE'
+        Assert-Equal $s.power '65 W / 85 W' 'power'
+        Assert-Equal ($null -eq (Get-TsSummary @('Nothing=1'))) $true 'no known keys'
     }
 }
