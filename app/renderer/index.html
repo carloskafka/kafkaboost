@@ -22,7 +22,6 @@
       <nav class="nav" aria-label="Sections" id="nav">
         <button class="nav-btn active" type="button" data-view="health" data-group="home"><span class="nav-ic" aria-hidden="true">♥</span><span data-i18n="nav.home">Home</span><span id="homeBadge" class="nav-badge" hidden></span></button>
         <button class="nav-btn" type="button" data-view="optimizations" data-group="tune"><span class="nav-ic" aria-hidden="true">✦</span><span data-i18n="nav.tune">Tune</span></button>
-        <ol id="stepper" class="stepper" hidden></ol>
         <button class="nav-btn" type="button" data-view="sensors" data-group="monitor"><span class="nav-ic" aria-hidden="true">≈</span><span data-i18n="nav.monitor">Monitor</span></button>
         <button class="nav-btn" type="button" data-view="cleanup" data-group="maintain"><span class="nav-ic" aria-hidden="true">♻</span><span data-i18n="nav.maintain">Maintain</span></button>
         <button class="nav-btn" type="button" data-view="setup" data-group="backup"><span class="nav-ic" aria-hidden="true">↺</span><span data-i18n="nav.backup">Backup &amp; undo</span></button>
@@ -453,14 +452,19 @@
 
       <!-- ===== CPU thermal tuning wizard (opened from Optimizations) ===== -->
       <section id="wizard" class="card" hidden>
+        <ol id="stepper" class="stepper"></ol>
         <div class="kicker" id="kicker"></div>
         <h1 id="title"></h1>
         <p id="desc" class="muted"></p>
-        <ul id="changes" class="changes"></ul>
+        <div class="step-cols">
+          <div class="step-col"><h3 data-i18n="wizard.changes"></h3><ul id="changes" class="changes"></ul></div>
+          <div id="loseBox" class="step-col" hidden><h3 data-i18n="wizard.lose"></h3><ul id="loses" class="changes"></ul></div>
+        </div>
         <div id="options" class="options"></div>
         <div id="result" class="result" hidden></div>
-        <pre id="log" class="log" aria-live="polite"></pre>
+        <details id="logBox"><summary data-i18n="wizard.output"></summary><pre id="log" class="log" aria-live="polite"></pre></details>
         <div class="actions">
+          <button id="prev" class="btn prev" type="button" data-i18n="wizard.prev"></button>
           <button id="run" class="btn primary" type="button">Run this step</button>
           <button id="next" class="btn" type="button" disabled>Next ›</button>
         </div>

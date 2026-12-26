@@ -5,7 +5,7 @@
 
   const STEPS = [
     { id: 'detect', n: 1 }, { id: 'backup', n: 1 }, { id: 'get', n: 1, options: ['zip'] },
-    { id: 'vbs', n: 3, options: ['vbs'] }, { id: 'apply', n: 3 }, { id: 'task', n: 2 }, { id: 'verify', n: 1 }
+    { id: 'vbs', n: 1, lose: 3, options: ['vbs'] }, { id: 'apply', n: 3 }, { id: 'task', n: 2 }, { id: 'verify', n: 1 }
   ];
   const state = { index: 0, status: STEPS.map(() => 'idle'), zipPath: null, download: true, disableVbs: true, vbsRan: false, started: false };
 
@@ -75,29 +75,40 @@
     const s = STEPS[state.index];
     setText($('kicker'), t('wizard.kicker', { step: t(`step.${s.id}.kicker`) }));
     setText($('title'), t(`step.${s.id}.title`)); setText($('desc'), t(`step.${s.id}.desc`));
-    const ul = $('changes'); ul.textContent = '';
-    for (let i = 1; i <= s.n; i++) { const li = document.createElement('li'); li.textContent = t(`step.${s.id}.c${i}`); ul.append(li); }
+    // c1..n say what changes; a step with "lose" lists the rest as what you give up
+    const list = (ul, from, to) => { ul.textContent = ''; for (let i = from; i <= to; i++) { const li = document.createElement('li'); li.textContent = t(`step.${s.id}.c${i}`); ul.append(li); } };
+    list($('changes'), 1, s.n);
+    $('loseBox').hidden = !s.lose; if (s.lose) list($('loses'), s.n + 1, s.lose);
+    $('prev').disabled = !state.index; $('logBox').open = false;
     renderOptions(s);
     $('log').textContent = ''; KB.showResult($('result'), '', '');
     const st = state.status[state.index];
     $('run').disabled = false; setText($('run'), t(st === 'ok' ? 'common.runAgain' : 'common.runStep'));
     $('next').disabled = st !== 'ok';
     setText($('next'), t(state.index === STEPS.length - 1 ? 'common.finish' : 'common.next'));
+    emphasize();
     renderStepper();
+  }
+
+  function emphasize() {
+    $('next').classList.toggle('primary', !$('next').disabled);
+    $('run').classList.toggle('primary', $('next').disabled);
   }
 
   async function runStep(auto) {
     const i = state.index, s = STEPS[i];
     state.status[i] = 'running'; renderStepper();
-    $('run').disabled = true; $('next').disabled = true; $('log').textContent = ''; KB.showResult($('result'), '', '');
+    $('run').disabled = true; $('next').disabled = true; $('prev').disabled = true; $('log').textContent = ''; KB.showResult($('result'), '', '');
     const res = await window.kb.runStep(s.id, { zipPath: state.zipPath, disableVbs: state.disableVbs, download: state.download });
     state.status[i] = res.ok ? 'ok' : 'fail';
     if (s.id === 'vbs' && res.ok && state.disableVbs) state.vbsRan = true;
     const warn = res.ok && s.id === 'detect' && res.data && !res.data.modelVerified;
     KB.showResult($('result'), res.ok ? (warn ? 'warn' : 'ok') : 'fail', KB.message(res) || t(res.ok ? 'common.done' : 'common.failed'));
     $('run').disabled = false; setText($('run'), t(res.ok ? 'common.runAgain' : 'common.tryAgain'));
-    $('next').disabled = !res.ok;
+    $('next').disabled = !res.ok; $('prev').disabled = !i;
+    emphasize();
     renderStepper();
+    if (!res.ok) $('logBox').open = true;
     if (auto && res.ok) $('next').focus();
   }
 
@@ -113,6 +124,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     $('run').addEventListener('click', () => runStep(false));
     $('next').addEventListener('click', next);
+    $('prev').addEventListener('click', () => { if (state.index) { state.index--; renderStep(); } });
     $('openThrottle').addEventListener('click', () => KB.showView('wizard'));
     $('toHealth').addEventListener('click', () => { KB.showView('health'); KB.runHealth(); });
     window.kb.onLog((step, line) => { if (step !== 'fix') { const log = $('log'); log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; } });
