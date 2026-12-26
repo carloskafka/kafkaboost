@@ -390,6 +390,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await click('#backFromRammap'); await sleep(400);
   check('Back returns to Optimizations from RAMMap', await visible('optimizations') && !(await visible('rammap')));
   await gpuChecks();
+  await setupChecks();
 
   // HWiNFO on demand (Dashboard card; demo: nothing is downloaded or started)
   await click('[data-view=health]'); await sleep(1500);
@@ -558,6 +559,31 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   check('changelog closes', (await js(win, "document.getElementById('changelog').open")) === false);
 
   // GPU undervolt (demo: nothing is installed, written or scheduled)
+  async function setupChecks() {
+    demo.resetSetup();
+    const answer = async (yes) => { await click(yes ? '#cfOk' : '#cfCancel'); await sleep(900); };
+    await click('[data-view=optimizations]'); await sleep(600);
+    check('Optimizations has the setup backup card', (await q('#optSetup h3')).includes('backup'), await q('#optSetup h3'));
+    await click('#openSetup'); await sleep(600);
+    check('the card opens the setup page, apply off until a file is opened', await visible('setup') && await dis('setupApply'));
+    await click('#setupExport'); await sleep(900);
+    check('saving says so', (await q('#setupResult')).includes('saved'), await q('#setupResult'));
+    await click('#setupOpen'); await sleep(900);
+    check('opening a file shows current and new values', !(await dis('setupApply')) && (await q('#setupRows')).includes('Fan curve'), await q('#setupRows'));
+    await click('#setupApply'); await sleep(900);
+    await answer(false);
+    check('declining to close Legion Toolkit writes nothing', !demo.state.setup.canUndo);
+    await click('#setupApply'); await sleep(900);
+    await answer(true); await sleep(600);
+    check('after consent the preset is applied', demo.state.setup.canUndo && (await q('#setupResult')).includes('Preset written'), await q('#setupResult'));
+    await click('#setupUndo'); await sleep(900);
+    await answer(true); await sleep(600);
+    check('undo restores', !demo.state.setup.canUndo && (await q('#setupResult')).includes('restored'), await q('#setupResult'));
+    await click('#setupUndo'); await sleep(900);
+    check('a second undo has nothing to do', (await q('#setupResult')).includes('Nothing to undo'), await q('#setupResult'));
+    await click('#backFromSetup'); await sleep(400);
+  }
+
   async function gpuChecks() {
     demo.resetGpu();
     const ticked = (id) => js(win, `document.getElementById(${JSON.stringify(id)}).checked`);

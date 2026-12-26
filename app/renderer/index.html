@@ -194,6 +194,12 @@
             <ul class="opt-facts"><li data-i18n="opt.gpu.fact1"></li><li data-i18n="opt.gpu.fact2"></li><li data-i18n="opt.gpu.fact3"></li></ul>
             <div class="actions"><button id="openGpu" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
           </article>
+          <article class="opt" id="optSetup">
+            <div class="opt-top"><span class="chip" data-i18n="opt.cs2.optional">Optional</span></div>
+            <h3 data-i18n="setup.title">Setup backup and restore</h3>
+            <p class="muted" data-i18n="setup.intro"></p>
+            <div class="actions"><button id="openSetup" class="btn primary" type="button" data-i18n="opt.cs2.open">Open</button></div>
+          </article>
         </div>
               <div class="tweaks-head">
           <h2 class="h2" data-i18n="tweaks.title"></h2>
@@ -346,6 +352,34 @@
           <h2 class="h2" data-i18n="rammap.history.title"></h2>
           <p id="rammapTotals" class="muted"></p>
           <table class="kv" id="rammapHistory"></table>
+        </div>
+      </section>
+      <section id="setup" class="view" hidden>
+        <button id="backFromSetup" class="btn small ghost back" type="button" data-i18n="wizard.back">‹ Optimizations</button>
+        <header class="hero">
+          <div>
+            <h1 data-i18n="setup.title">Setup backup and restore</h1>
+            <p class="muted" data-i18n="setup.intro"></p>
+          </div>
+        </header>
+        <div class="card">
+          <h2 class="h2" data-i18n="setup.save.title"></h2>
+          <p class="muted" data-i18n="setup.save.desc"></p>
+          <div id="setupResult" class="result" hidden></div>
+          <div class="actions left"><button id="setupExport" class="btn primary" type="button" data-i18n="setup.save.button"></button></div>
+        </div>
+        <div class="card">
+          <h2 class="h2" data-i18n="setup.restore.title"></h2>
+          <p class="muted" data-i18n="setup.restore.desc"></p>
+          <div class="actions left"><button id="setupOpen" class="btn" type="button" data-i18n="setup.restore.open"></button></div>
+          <div id="setupPreview" hidden>
+            <table class="kv" id="setupRows"></table>
+            <label class="check"><input type="checkbox" id="setupActivate"><span data-i18n="setup.restore.activate"></span></label>
+          </div>
+          <div class="actions left">
+            <button id="setupApply" class="btn primary" type="button" data-i18n="setup.restore.apply" disabled></button>
+            <button id="setupUndo" class="btn" type="button" data-i18n="setup.restore.undo"></button>
+          </div>
         </div>
       </section>
       <section id="gpu" class="view" hidden>
@@ -744,6 +778,7 @@
 <script src="js/rammap.js"></script>
 <script src="js/gpulogic.js"></script>
 <script src="js/gpu.js"></script>
+  <script src="js/setup.js"></script>
 <script src="js/memorylogic.js"></script>
 <script src="js/memory.js"></script>
 <script src="js/cleanup.js"></script>

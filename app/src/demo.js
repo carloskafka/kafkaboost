@@ -322,7 +322,31 @@ function gpuStep(step, opts) {
   return res(true, name, {}, { enabled: g.startup });
 }
 
+// Setup backup & restore (demo): no file, no Legion Toolkit. The refusals mirror scripts/lib/Legion.ps1.
+function resetSetup() { state.setup = { running: true, canUndo: false }; }
+resetSetup();
+function setupStep(step, opts) {
+  const s = state.setup;
+  const res = (ok, name, data) => ({ logs: [], res: { ok, code: 'msg.setup.' + name, args: {}, message: 'demo', data: data || null } });
+  if (step === 'setup-export') return res(true, 'exported', { items: ['legion'] });
+  if (step === 'setup-preview') {
+    return res(true, 'preview', { createdAt: '2026-12-26T12:00:00', legionRunning: s.running, canUndo: s.canUndo, rows: [
+      { key: 'CPULongTermPowerLimit', current: '70', new: '65' }, { key: 'CPUShortTermPowerLimit', current: '119', new: '85' },
+      { key: 'CPUTemperatureLimit', current: '97', new: '90' }, { key: 'fan', current: '1 2 3 4 5 6 7 8 9 10', new: '1 2 3 4 5 6 7 9 9 10' }] });
+  }
+  if (step === 'setup-apply') {
+    if (s.running && !opts.legionClose) return res(false, 'closeNeeded');
+    s.canUndo = true;
+    return res(true, 'applied', { canUndo: true });
+  }
+  if (!s.canUndo) return res(true, 'nothing');
+  if (s.running && !opts.legionClose) return res(false, 'closeNeeded');
+  s.canUndo = false;
+  return res(true, 'reverted');
+}
+
 function demoStep(step, opts = {}, configDir) {
+  if (step.startsWith('setup-')) return setupStep(step, opts);
   if (step.startsWith('gpu-')) return gpuStep(step, opts);
   if (step.startsWith('rammap-')) return rammapStep(step, opts);
   if (step === 'memory-watch') {                         // demo: three canned readings, then the step ends
@@ -434,4 +458,4 @@ function appsService(catalog, platform) {
   return { ...service, install };
 }
 
-module.exports = { demoStep, state, updateCheck, updateDownload, resetUpdate, appsService, demoAppsFile, resetCs2, CS2_DEMO_EXE, resetGpu };
+module.exports = { resetSetup, demoStep, state, updateCheck, updateDownload, resetUpdate, appsService, demoAppsFile, resetCs2, CS2_DEMO_EXE, resetGpu };
