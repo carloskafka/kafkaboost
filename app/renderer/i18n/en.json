@@ -1234,5 +1234,13 @@
   "setup.confirm.install.body": "The package manager downloads and installs {count} app(s) listed, which can take a long time and accepts their package agreements. Undo does not uninstall them.",
   "setup.confirm.install.ok": "Install",
   "msg.setup.autoCleanConsent": "Automatic RAM cleaning needs your consent.",
-  "msg.setup.installConsent": "Installing {count} app(s) needs your consent."
+  "msg.setup.installConsent": "Installing {count} app(s) needs your consent.",
+  "setup.restore.continue": "Continue with the last file",
+  "setup.fix.install": "Get {name}",
+  "setup.fix.again": "Check again",
+  "setup.fix.consent": "KafkaBoost downloads and installs {name} from the internet.",
+  "setup.fix.noLegion": "After installing, open Legion Toolkit, choose Custom mode, open its settings once, then check again.",
+  "setup.fix.noAfterburner": "After installing, open MSI Afterburner, click Save, then 1, then check again.",
+  "setup.fix.noThrottleStop": "Also make sure undervolt protection is off in the BIOS; only you can check that.",
+  "setup.fix.noProfile": "Open MSI Afterburner, click Save, then 1, then check again."
 }

@@ -371,7 +371,10 @@
         <div class="card">
           <h2 class="h2" data-i18n="setup.restore.title"></h2>
           <p class="muted" data-i18n="setup.restore.desc"></p>
-          <div class="actions left"><button id="setupOpen" class="btn" type="button" data-i18n="setup.restore.open"></button></div>
+          <div class="actions left">
+            <button id="setupOpen" class="btn" type="button" data-i18n="setup.restore.open"></button>
+            <button id="setupContinue" class="btn" type="button" data-i18n="setup.restore.continue" hidden></button>
+          </div>
           <div id="setupPreview" hidden>
             <table class="kv" id="setupRows"></table>
             <label class="check"><input type="checkbox" id="setupActivate"><span data-i18n="setup.restore.activate"></span></label>

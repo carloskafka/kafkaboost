@@ -346,10 +346,10 @@ try {
             $h = @(Get-RammapHistory)
             Done $true "$($h.Count) record(s)." @{ history = $h } 'msg.rammap.history' @{ count = $h.Count }
         }
-        'setup-export' { $script:TsDir = $InstallDir; Complete-GpuStep (Export-Setup $SetupFile) }
-        'setup-preview' { $script:TsDir = $InstallDir; Complete-GpuStep (Get-SetupPreview $SetupFile) }
-        'setup-apply' { $script:TsDir = $InstallDir; Complete-GpuStep (Invoke-SetupApply $SetupFile -Items $SetupItems -CloseLegion:$LegionClose -Activate:$LegionActivate -DisableVbs:$SetupDisableVbs -Untested:$SetupUntested -Gpu:$SetupGpuConsent -Risky:$SetupRisky) }
-        'setup-revert' { $script:TsDir = $InstallDir; Complete-GpuStep (Invoke-SetupRevert -CloseLegion:$LegionClose -Overwrite:$SetupOverwrite -Gpu:$SetupGpuConsent) }
+        'setup-export' { $script:TsDir = $InstallDir; $script:TsTaskName = $TaskName; Complete-GpuStep (Export-Setup $SetupFile) }
+        'setup-preview' { $script:TsDir = $InstallDir; $script:TsTaskName = $TaskName; Complete-GpuStep (Get-SetupPreview $SetupFile) }
+        'setup-apply' { $script:TsDir = $InstallDir; $script:TsTaskName = $TaskName; Complete-GpuStep (Invoke-SetupApply $SetupFile -Items $SetupItems -CloseLegion:$LegionClose -Activate:$LegionActivate -DisableVbs:$SetupDisableVbs -Untested:$SetupUntested -Gpu:$SetupGpuConsent -Risky:$SetupRisky) }
+        'setup-revert' { $script:TsDir = $InstallDir; $script:TsTaskName = $TaskName; Complete-GpuStep (Invoke-SetupRevert -CloseLegion:$LegionClose -Overwrite:$SetupOverwrite -Gpu:$SetupGpuConsent) }
         'gpu-state' { Complete-GpuStep (Get-GpuState) }
         'gpu-preview' { Complete-GpuStep (Get-GpuPreview) }
         'gpu-apply' { Complete-GpuStep (Invoke-GpuApply -AllowRisky:$AllowRisky -AutoTuningOff:$GpuAutoTuningOff -CloseAfterburner:$GpuCloseAfterburner -Overwrite:$GpuOverwrite) }

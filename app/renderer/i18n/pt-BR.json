@@ -1234,5 +1234,13 @@
   "setup.confirm.install.body": "O gerenciador de pacotes baixa e instala {count} aplicativo(s) listados, o que pode demorar e aceita os contratos dos pacotes. Desfazer não os desinstala.",
   "setup.confirm.install.ok": "Instalar",
   "msg.setup.autoCleanConsent": "A limpeza automática de RAM precisa do seu consentimento.",
-  "msg.setup.installConsent": "Instalar {count} aplicativo(s) precisa do seu consentimento."
+  "msg.setup.installConsent": "Instalar {count} aplicativo(s) precisa do seu consentimento.",
+  "setup.restore.continue": "Continuar com o último arquivo",
+  "setup.fix.install": "Obter {name}",
+  "setup.fix.again": "Verificar de novo",
+  "setup.fix.consent": "O KafkaBoost baixa e instala o {name} da internet.",
+  "setup.fix.noLegion": "Depois de instalar, abra o Legion Toolkit, escolha o modo Personalizado, abra as configurações uma vez e verifique de novo.",
+  "setup.fix.noAfterburner": "Depois de instalar, abra o MSI Afterburner, clique em Salvar e em 1, e verifique de novo.",
+  "setup.fix.noThrottleStop": "Confira também se a proteção contra undervolt está desligada na BIOS; só você pode verificar isso.",
+  "setup.fix.noProfile": "Abra o MSI Afterburner, clique em Salvar e em 1, e verifique de novo."
 }

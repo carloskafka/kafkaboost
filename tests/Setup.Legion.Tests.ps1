@@ -17,6 +17,8 @@ Describe 'Legion preset in the setup file' {
         }
         function Enter-Sandbox {
             $script:dir = New-Sandbox
+            $script:TsTask = { $false }
+            $script:TsTaskRemove = { $script:events += 'task removed' }
             $script:SetupGpu.State = { [pscustomobject]@{ ok = $true; data = [pscustomobject]@{ applied = $null } } }
             $script:SetupTweaks.List = { @() }
             $script:TsDir = Join-Path $script:dir 'nothing'

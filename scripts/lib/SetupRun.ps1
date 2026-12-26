@@ -71,14 +71,15 @@ function Get-SetupPreview([string]$Path) {
         Assert-SetupModel
         $doc = Read-SetupFile $Path
         $parts = foreach ($name in Get-SetupParts $doc) {
-            $view = $null; $problem = $null
+            $view = $null; $problem = $null; $problemArgs = $null
             try { $view = & $script:SetupParts[$name].preview $doc.items.$name }
             catch {
-                if (@('noLegion', 'noThrottleStop', 'noAfterburner', 'noProfile', 'wrongGpu', 'gpu', 'gpuOther') -notcontains $_.Exception.Data['setup']) { throw }
+                if (@('noLegion', 'noThrottleStop', 'noAfterburner', 'noProfile', 'wrongGpu', 'gpu', 'gpuOther', 'outOfRange', 'badFile') -notcontains $_.Exception.Data['setup']) { throw }
                 $why = $_.Exception.Data['result']
+                $problemArgs = $_.Exception.Data['args']
                 $problem = if ($why) { $why.code } else { "msg.setup.$($_.Exception.Data['setup'])" }
             }
-            [pscustomobject]@{ id = $name; problem = $problem; rows = @($view.rows); vbsOn = [bool]$view.vbsOn; untested = [bool]$view.untested; canUndo = [bool]$view.canUndo }
+            [pscustomobject]@{ id = $name; problem = $problem; problemArgs = $problemArgs; rows = @($view.rows); vbsOn = [bool]$view.vbsOn; untested = [bool]$view.untested; canUndo = [bool]$view.canUndo }
         }
         New-SetupResult 'preview' ([pscustomobject]@{ createdAt = "$($doc.createdAt)"; items = @($parts | Where-Object { $_ }) })
     }
