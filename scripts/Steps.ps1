@@ -5,23 +5,26 @@
   Output protocol (stdout, one per line):
     LOG: <text>
     RESULT: <json {ok, message, code, args, data}>      (code/args = language-neutral i18n key + values; message = English fallback)
-  Steps: detect | backup | get | vbs | apply | task | verify | health | fix | autostart | rollback | paths | cleanbackups | tweaks-list | tweak-preview | tweak-set | tweaks-recommended | cleanup-scan | cleanup-run | restore-list | restore-create | restore-open | sensors-state | sensors-get | sensors-read | hwinfo-state | hwinfo-check | hwinfo-get | hwinfo-start | hwinfo-stop | rammap-state | rammap-get | rammap-run | rammap-auto | rammap-history | memory-watch | cs2-state | cs2-gpu | cs2-autoexec | telemetry | session | advice
+  Steps: detect | backup | get | vbs | apply | task | verify | health | fix | autostart | rollback | paths | cleanbackups | tweaks-list | tweak-preview | tweak-set | tweaks-recommended | cleanup-scan | cleanup-run | restore-list | restore-create | restore-open | sensors-state | sensors-get | sensors-read | hwinfo-state | hwinfo-check | hwinfo-get | hwinfo-start | hwinfo-stop | rammap-state | rammap-get | rammap-run | rammap-auto | rammap-history | memory-watch | cs2-state | cs2-gpu | cs2-autoexec | gpu-state | gpu-preview | gpu-apply | gpu-rollback | gpu-startup | telemetry | session | advice
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('detect', 'backup', 'get', 'vbs', 'apply', 'task', 'verify', 'health', 'fix', 'autostart', 'rollback', 'paths', 'cleanbackups', 'tweaks-list', 'tweak-preview', 'tweak-set', 'tweaks-recommended', 'cleanup-scan', 'cleanup-run', 'restore-list', 'restore-create', 'restore-open', 'sensors-state', 'sensors-get', 'sensors-read', 'hwinfo-state', 'hwinfo-check', 'hwinfo-get', 'hwinfo-start', 'hwinfo-stop', 'rammap-state', 'rammap-get', 'rammap-run', 'rammap-auto', 'rammap-history', 'memory-watch', 'cs2-state', 'cs2-gpu', 'cs2-autoexec', 'telemetry', 'session', 'advice')][string]$Step,
+    [Parameter(Mandatory)][ValidateSet('detect', 'backup', 'get', 'vbs', 'apply', 'task', 'verify', 'health', 'fix', 'autostart', 'rollback', 'paths', 'cleanbackups', 'tweaks-list', 'tweak-preview', 'tweak-set', 'tweaks-recommended', 'cleanup-scan', 'cleanup-run', 'restore-list', 'restore-create', 'restore-open', 'sensors-state', 'sensors-get', 'sensors-read', 'hwinfo-state', 'hwinfo-check', 'hwinfo-get', 'hwinfo-start', 'hwinfo-stop', 'rammap-state', 'rammap-get', 'rammap-run', 'rammap-auto', 'rammap-history', 'memory-watch', 'cs2-state', 'cs2-gpu', 'cs2-autoexec', 'gpu-state', 'gpu-preview', 'gpu-apply', 'gpu-rollback', 'gpu-startup', 'telemetry', 'session', 'advice')][string]$Step,
     [string]$InstallDir,
     [string]$ZipPath,
     [string]$SettingsFile,
     [string]$TaskName,
     [switch]$DisableVBS,
     [switch]$RestoreVbs,
-    [ValidateSet('status', 'on', 'off')][string]$Mode = 'status',   # autostart step
+    [ValidateSet('status', 'on', 'off')][string]$Mode = 'status',   # autostart and gpu-startup steps
     [string]$AppExe,
     [string]$AppArgs,
     [string]$TweakId,
     [string]$TweakIds,         # tweak-preview: comma separated tweak ids (empty = the ones Apply recommended would apply)
     [ValidateSet('on', 'off')][string]$TweakMode = 'on',   # tweak-set step
     [switch]$AllowRisky,
+    [switch]$GpuAutoTuningOff,      # gpu-apply: the user confirmed NVIDIA automatic tuning is off
+    [switch]$GpuCloseAfterburner,   # gpu-apply / gpu-rollback: the user agreed to close MSI Afterburner
+    [switch]$GpuOverwrite,          # gpu-apply / gpu-rollback: the user agreed to replace the curve in profile 1
     [string]$CleanupIds,       # cleanup-run: comma separated target ids
     [string]$RestoreName,      # restore-create: description of the point
     [switch]$NoSafetyPoint,    # tweak-set / tweaks-recommended: do not create the safety restore point first
@@ -50,6 +53,7 @@ if (-not $SettingsFile) { $SettingsFile = Join-Path $root '..\config\ThrottleSto
 . (Join-Path $root 'lib\Cleanup.ps1')
 . (Join-Path $root 'lib\Restore.ps1')
 . (Join-Path $root 'lib\Sensors.ps1')
+. (Join-Path $root 'lib\Gpu.ps1')
 . (Join-Path $root 'lib\Hwinfo.ps1')
 . (Join-Path $root 'lib\Rammap.ps1')
 . (Join-Path $root 'lib\Cs2.ps1')
@@ -64,12 +68,13 @@ function Log($m) { Write-Output "LOG: $m" }
 function Done($ok, $msg, $data = $null, $code = $null, $cargs = $null) {
     Write-Output ("RESULT: " + (@{ ok = [bool]$ok; message = $msg; code = $code; args = $cargs; data = $data } | ConvertTo-Json -Depth 8 -Compress))
 }
+function Complete-GpuStep($r) { Log "$($r.code): $($r.message)"; Done $r.ok $r.message $r.data $r.code $r.args }
 
 try {
     $readOnly = ($Step -in 'detect', 'verify', 'health', 'paths', 'cleanbackups', 'tweaks-list', 'tweak-preview', 'tweak-set', 'tweaks-recommended', 'cleanup-scan', 'restore-list', 'restore-open', 'sensors-state', 'sensors-get', 'sensors-read', 'hwinfo-state', 'hwinfo-check', 'rammap-state', 'rammap-history', 'memory-watch', 'telemetry', 'session', 'advice', 'cs2-state', 'cs2-gpu', 'cs2-autoexec') -or ($Step -eq 'autostart' -and $Mode -eq 'status')
     if ($Step -in 'rammap-get', 'rammap-run', 'rammap-auto' -and -not (Test-Admin)) { Done $false 'Administrator rights are required for this step. Restart the app as administrator.' $null 'msg.rammap.needsAdmin' @{}; return }
     if ($Step -in 'hwinfo-get', 'hwinfo-start', 'hwinfo-stop' -and -not (Test-Admin)) { Done $false 'Administrator rights are required for this step. Restart the app as administrator.' $null 'msg.hwinfo.needsAdmin' @{}; return }
-    if (-not $readOnly -and -not (Test-Admin)) { throw 'Administrator rights are required for this step. Restart the app as administrator.' }
+    if (-not $readOnly -and $Step -notlike 'gpu-*' -and -not (Test-Admin)) { throw 'Administrator rights are required for this step. Restart the app as administrator.' }
     if (Test-Path -LiteralPath $SettingsFile) { $SettingsFile = (Resolve-Path -LiteralPath $SettingsFile).Path }
     switch ($Step) {
         'detect' {
@@ -327,6 +332,11 @@ try {
             $h = @(Get-RammapHistory)
             Done $true "$($h.Count) record(s)." @{ history = $h } 'msg.rammap.history' @{ count = $h.Count }
         }
+        'gpu-state' { Complete-GpuStep (Get-GpuState) }
+        'gpu-preview' { Complete-GpuStep (Get-GpuPreview) }
+        'gpu-apply' { Complete-GpuStep (Invoke-GpuApply -AllowRisky:$AllowRisky -AutoTuningOff:$GpuAutoTuningOff -CloseAfterburner:$GpuCloseAfterburner -Overwrite:$GpuOverwrite) }
+        'gpu-rollback' { Complete-GpuStep (Invoke-GpuRollback -CloseAfterburner:$GpuCloseAfterburner -Overwrite:$GpuOverwrite) }
+        'gpu-startup' { Complete-GpuStep (Set-GpuStartup -Mode $Mode -AllowRisky:$AllowRisky) }
         'rollback' {
             $l = Invoke-Rollback $InstallDir $TaskName -RestoreVbs:$RestoreVbs
             $l | ForEach-Object { Log $_ }
