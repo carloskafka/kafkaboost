@@ -10,7 +10,7 @@ $script:SetupParts = [ordered]@{
                       canUndo = { Test-LegionUndo }; checkUndo = { param($c) Test-LegionRevert $c }; undo = { param($c) $null = Invoke-LegionRevert $c } }
     throttlestop = @{ available = { Test-TsAvailable }; export = { Get-TsExport }; preview = { param($i) Get-TsPreview $i }
                       check = { param($i, $c) Test-TsApply $i $c }; apply = { param($i, $c) Invoke-TsApply $i $c }
-                      canUndo = { Test-TsUndo }; checkUndo = { param($c) Test-TsRevert $c }; undo = { param($c) $null = Invoke-TsRevert $c } }
+                      canUndo = { Test-TsUndo }; checkUndo = { param($c) Test-TsRevert $c }; undo = { param($c) Invoke-TsRevert $c } }
     gpu          = @{ available = { Test-SetupGpuAvailable }; export = { Get-SetupGpuExport }; preview = { param($i) Get-SetupGpuPreview $i }
                       check = { param($i, $c) Test-SetupGpuApply $i $c }; apply = { param($i, $c) Invoke-SetupGpuApply $i $c }
                       canUndo = { Test-SetupGpuUndo }; checkUndo = { param($c) Test-SetupGpuRevert $c }; undo = { param($c) Invoke-SetupGpuRevert $c } }
@@ -26,11 +26,12 @@ function Get-SetupParts($Doc) {
 # Runs the action for every part. A part that fails is reported and the others still run; when nothing at all
 # worked, the first failure is the result.
 function Invoke-SetupEach([string[]]$Parts, [scriptblock]$Action) {
-    $done = @(); $failed = @(); $reboot = $false; $first = $null
+    $done = @(); $failed = @(); $reboot = $false; $vbsOff = $false; $first = $null
     foreach ($name in $Parts) {
         try {
             $out = @(& $Action $name)
-            if ($out -contains $true) { $reboot = $true }
+            if ($out | Where-Object { $_ -is [bool] -and $_ }) { $reboot = $true }
+            if ($out | Where-Object { $_ -is [string] -and $_ -eq 'vbsOff' }) { $vbsOff = $true }
             $done += $name
         } catch {
             if (-not $first) { $first = $_ }
@@ -42,7 +43,7 @@ function Invoke-SetupEach([string[]]$Parts, [scriptblock]$Action) {
         }
     }
     if (-not $done.Count -and -not $reboot -and $first) { throw $first.Exception }
-    [pscustomobject]@{ done = @($done); failed = @($failed); reboot = $reboot }
+    [pscustomobject]@{ done = @($done); failed = @($failed); reboot = $reboot; vbsOff = $vbsOff }
 }
 
 function Export-Setup([string]$Path) {
@@ -110,6 +111,7 @@ function Invoke-SetupRevert([switch]$CloseLegion, [switch]$Overwrite, [switch]$G
         foreach ($name in $parts) { $null = & $script:SetupParts[$name].checkUndo $consent }
         [array]::Reverse($parts)
         $run = Invoke-SetupEach $parts { param($name) & $script:SetupParts[$name].undo $consent }
-        New-SetupResult $(if ($run.failed.Count) { 'revertedPartly' } else { 'reverted' }) ([pscustomobject]@{ items = $run.done; failed = $run.failed }) @{} (-not $run.failed.Count)
+        $code = if ($run.failed.Count) { 'revertedPartly' } elseif ($run.vbsOff) { 'revertedVbsOff' } elseif ($run.reboot) { 'revertedReboot' } else { 'reverted' }
+        New-SetupResult $code ([pscustomobject]@{ items = $run.done; failed = $run.failed; reboot = $run.reboot }) @{} (-not $run.failed.Count)
     }
 }

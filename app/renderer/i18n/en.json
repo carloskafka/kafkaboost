@@ -1242,5 +1242,7 @@
   "setup.fix.noLegion": "After installing, open Legion Toolkit, choose Custom mode, open its settings once, then check again.",
   "setup.fix.noAfterburner": "After installing, open MSI Afterburner, click Save, then 1, then check again.",
   "setup.fix.noThrottleStop": "Also make sure undervolt protection is off in the BIOS; only you can check that.",
-  "setup.fix.noProfile": "Open MSI Afterburner, click Save, then 1, then check again."
+  "setup.fix.noProfile": "Open MSI Afterburner, click Save, then 1, then check again.",
+  "msg.setup.revertedReboot": "Previous settings restored. Restart Windows to finish.",
+  "msg.setup.revertedVbsOff": "Previous settings restored. Virtualization-based security is still off: turn it back on on the Restore page."
 }

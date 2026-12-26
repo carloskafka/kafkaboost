@@ -113,6 +113,15 @@ Describe 'GPU and Windows settings parts of the setup file' {
         Assert-Equal $r.data.failed[0].code 'msg.setup.tweaksFailed' 'why'
     }
 
+    It 'says that a restart is needed after undo' {
+        Enter-Sandbox
+        $null = Export-Setup $script:file
+        Reset-Pc
+        $script:SetupTweaks.Set = { param($id, $on) [pscustomobject]@{ ok = $true; needsReboot = $true } }
+        $null = Invoke-SetupApply $script:file -Gpu -Risky
+        Assert-Equal (Invoke-SetupRevert -Gpu).code 'msg.setup.revertedReboot' 'restart'
+    }
+
     It 'shows why the GPU part cannot run, and passes on the GPU engine''s refusal' {
         Enter-Sandbox
         $null = Export-Setup $script:file
