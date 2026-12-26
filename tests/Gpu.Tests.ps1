@@ -67,6 +67,8 @@ Describe 'GPU undervolt' {
             $script:GpuWriter = { param($path, $bytes) Add-Call 'write'; [IO.File]::WriteAllBytes($path, $bytes) }
             $script:GpuWait = { param($ms) }
             $script:GpuLock = { param($dir) $true }
+            $script:GpuTrusted = { param($path, $isParent) $true }   # temp folders belong to the test user
+            $script:GpuDataWriter = { param($path, $bytes) [IO.File]::WriteAllBytes($path, $bytes) }
             $script:GpuTask = @{
                 Get      = { param($name) $script:Tasks.ContainsKey($name) }
                 Register = { param($name, $exe, $arguments, $delay) Add-Call 'task-register'; $script:Tasks[$name] = @{ exe = $exe; arguments = $arguments; delay = $delay } }
@@ -416,5 +418,146 @@ Describe 'GPU undervolt' {
         Assert-Equal "$($state.ok) $($state.data.admin)" 'True False' 'state'
         Assert-Equal (Get-GpuPreview).ok $true 'preview'
         Assert-Equal (Set-GpuStartup -Mode status).ok $true 'status'
+    }
+
+    It 'MVP1-R01 keeps no half written backup and parses it before a rollback' {
+        New-GpuSandbox
+        $hex = Get-ProfileHex
+        $script:GpuDataWriter = { param($path, $bytes) [IO.File]::WriteAllBytes($path, [byte[]]($bytes[0..9])) }
+        Assert-Equal (Invoke-Apply).code 'msg.gpu.applyFailed' 'truncated write'
+        Assert-Equal @(Get-ChildItem -LiteralPath $script:GpuDataDir).Count 0 'nothing left behind'
+        Assert-Equal (Get-ProfileHex) $hex 'profile untouched'
+
+        New-GpuSandbox
+        $null = Invoke-Apply
+        Set-Content -LiteralPath (Join-Path $script:GpuDataDir 'original.cfg') 'garbage'
+        $applied = Get-ProfileHex
+        $script:Calls.Clear()
+        $r = Invoke-GpuRollback -CloseAfterburner
+        Assert-Equal $r.code 'msg.gpu.badBackup' 'code'
+        Assert-Equal (Get-ProfileHex) $applied 'nothing written'
+        Assert-Equal ($script:Calls -join ',') 'task-remove' 'nothing closed'
+    }
+
+    It 'MVP1-R02 refuses a data folder that others could have tampered with' {
+        New-GpuSandbox
+        $null = Invoke-Apply
+        $applied = Get-ProfileHex
+        foreach ($untrusted in $script:GpuDataDir, (Split-Path $script:GpuDataDir), (Join-Path $script:GpuDataDir 'original.cfg')) {
+            $script:Untrusted = $untrusted
+            $script:GpuTrusted = { param($path, $isParent) $path -ne $script:Untrusted }
+            foreach ($r in (Invoke-Apply -CloseAfterburner), (Invoke-GpuRollback -CloseAfterburner), (Set-GpuStartup -Mode on -AllowRisky)) {
+                Assert-Equal "$($r.code) $($r.args.path)" "msg.gpu.untrustedData $untrusted" 'refused'
+            }
+        }
+        Assert-Equal (Get-ProfileHex) $applied 'nothing written'
+
+        New-GpuSandbox
+        $target = New-Sandbox
+        $null = New-Item -ItemType Junction -Path $script:GpuDataDir -Target $target
+        try {
+            Assert-Equal (Invoke-Apply).code 'msg.gpu.untrustedData' 'reparse point'
+            Assert-Equal @(Get-ChildItem -LiteralPath $target -Filter '*.cfg').Count 0 'nothing written through the link'
+        } finally { [IO.Directory]::Delete($script:GpuDataDir) }
+    }
+
+    It 'MVP1-R09 protects a new parent folder instead of refusing it' {
+        New-GpuSandbox
+        $script:Protected = $false
+        $script:GpuLock = { param($dir) $script:Protected = $true; $true }
+        $script:GpuTrusted = { param($path, $isParent) $script:Protected -or -not $isParent }
+        Assert-Equal (Invoke-Apply).code 'msg.gpu.applied' 'user owned parent, no backup folder yet'
+        Assert-Equal $script:Protected $true 'protected before anything is kept there'
+    }
+
+    It 'MVP1-R03 trusts only folders that administrators alone can change' {
+        $admins = 'S-1-5-32-544'; $users = 'S-1-5-32-545'
+        function New-Rule($sid, $rights, $inheritOnly = $false) { [pscustomobject]@{ sid = $sid; rights = [int][Security.AccessControl.FileSystemRights]$rights; allow = $true; inheritOnly = $inheritOnly } }
+        $locked = @((New-Rule 'S-1-5-18' 'FullControl'), (New-Rule $admins 'FullControl'), (New-Rule $users 'ReadAndExecute'), (New-Rule 'S-1-3-0' 'FullControl' $true))
+        Assert-Equal (Test-GpuAclTrusted $admins $locked $false) $true 'locked'
+        Assert-Equal (Test-GpuAclTrusted 'S-1-5-21-1-2-3-1001' $locked $false) $false 'user owner'
+        $create = $locked + (New-Rule $users 'Write')
+        Assert-Equal (Test-GpuAclTrusted $admins $create $false) $false 'users can write'
+        Assert-Equal (Test-GpuAclTrusted $admins $create $true) $true 'parent: creating new files is harmless'
+        Assert-Equal (Test-GpuAclTrusted $admins ($locked + (New-Rule $users 'DeleteSubdirectoriesAndFiles')) $true) $false 'parent: users can delete'
+        Assert-Equal (Test-GpuPathTrusted (New-Sandbox) $false) $false 'a folder of the user'
+    }
+
+    It 'MVP1-R04 saves the exact file of every apply next to the first backup' {
+        New-GpuSandbox 'other'
+        $hex = Get-ProfileHex
+        $first = Invoke-Apply -Overwrite
+        Assert-Equal (Get-Hex ([IO.File]::ReadAllBytes($first.data.before))) $hex 'first run'
+        Set-ProfileText ((Get-FakeText 'other') -replace 'Format=2', 'Format=3')
+        $hex = Get-ProfileHex
+        $script:Running.Clear()
+        $second = Invoke-Apply -Overwrite
+        Assert-Equal ((Split-Path -Leaf $second.data.before) -match '^before\.[0-9_]+\.cfg$') $true 'name'
+        Assert-Equal (Get-Hex ([IO.File]::ReadAllBytes($second.data.before))) $hex 'second run'
+        $script:Running.Clear()
+        $script:GpuWriter = { param($path, $bytes) throw 'access denied' }
+        $failed = Invoke-Apply
+        Assert-Equal $failed.code 'msg.gpu.restoreFailed' 'code'
+        Assert-Equal (Get-Hex ([IO.File]::ReadAllBytes($failed.args.backup))) (Get-ProfileHex) 'points at the pre-run file'
+        Assert-Equal ((Split-Path -Leaf $failed.args.backup) -like 'before.*') $true 'not the original'
+    }
+
+    It 'MVP1-R05 restores the file and keeps the first error when Profile1 cannot start' {
+        New-GpuSandbox
+        $hex = Get-ProfileHex
+        $script:Starts = 0
+        $script:GpuStart = { param($exe) $script:Starts++; throw "start $($script:Starts) failed" }
+        $r = Invoke-Apply
+        Assert-Equal $r.code 'msg.gpu.applyFailed' 'code'
+        Assert-Equal $r.args.detail 'start 1 failed' 'first error'
+        Assert-Equal (Get-ProfileHex) $hex 'restored'
+        Assert-Equal $script:Starts 2 'restart tried'
+
+        New-GpuSandbox
+        $hex = Get-ProfileHex
+        $script:GpuStart = { param($exe) Add-Call 'start' }     # exits at once: never listed as running
+        $r = Invoke-Apply
+        Assert-Equal $r.code 'msg.gpu.applyFailed' 'process gone'
+        Assert-Equal (Get-ProfileHex) $hex 'restored'
+    }
+
+    It 'MVP1-R06 refuses values that are not finite, not rising or too high above the target' {
+        foreach ($blob in (New-FakeBlob (New-FakeOffsets) -Stock @{ 60 = [double]::NaN }), (New-FakeBlob (New-FakeOffsets) -Stock @{ 3 = [double]::PositiveInfinity }), (New-FakeBlob (New-FakeOffsets) -MvShift -10)) {
+            $e = Get-GpuErrorData { Get-GpuVfCurve (New-FakeCfgText $blob) }
+            Assert-Equal $e['code'] 'msg.gpu.badFormat' 'format'
+        }
+        $e = Get-GpuErrorData { New-GpuTargetCurve (Get-GpuVfCurve (New-FakeCfgText (New-FakeBlob (New-FakeOffsets) -Stock @{ 91 = 1700 }))) $Cfg }
+        Assert-Equal "$($e['code']) $($e['args'].offset) $($e['args'].mv)" 'msg.gpu.offsetOutOfRange 250 1019' 'dip above the target'
+    }
+
+    It 'MVP1-R07 says that Afterburner was left closed' {
+        New-GpuSandbox
+        [void]$script:Running.Add((New-FakeProcess $script:Exe))
+        $script:GpuStop = { param($p) $script:Running.Clear(); Set-ProfileText (Get-FakeText 'other') }
+        $r = Invoke-Apply -CloseAfterburner
+        Assert-Equal "$($r.code) $($r.args.afterburnerClosed)" 'msg.gpu.overwriteNeeded True' 'refusal after close'
+        Assert-Equal ($r.message -like '*left closed*') $true 'message'
+
+        New-GpuSandbox
+        [void]$script:Running.Add((New-FakeProcess $script:Exe))
+        $script:GpuDataWriter = { param($path, $bytes) throw 'disk full' }
+        Assert-Equal (Invoke-Apply -CloseAfterburner).args.afterburnerClosed $true 'backup failure'
+
+        New-GpuSandbox
+        Assert-Equal ($null -eq (Invoke-Apply -Overwrite:$false).args.afterburnerClosed) $true 'success says nothing'
+        New-GpuSandbox 'other'
+        Assert-Equal ($null -eq (Invoke-Apply).args.afterburnerClosed) $true 'nothing was closed'
+    }
+
+    It 'MVP1-R08 backs up a stock copy with no core boost and ignores Afterburner rewriting it' {
+        New-GpuSandbox 'target'
+        $boosted = (Get-FakeText 'target') -replace 'CoreClkBoost=0', 'CoreClkBoost=-502296'
+        Set-ProfileText ($boosted -replace '\[Profile2\]', "[Profile2]`r`nCoreClkBoost=-502296")
+        $null = Invoke-Apply
+        $backup = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $script:GpuDataDir 'original.cfg')))
+        Assert-Equal ($backup -ceq ((Get-FakeText 'stock') -replace '\[Profile2\]', "[Profile2]`r`nCoreClkBoost=-502296")) $true 'only Profile1 reset'
+        Set-ProfileText ((Get-ProfileText) -replace 'CoreClkBoost=-502296', 'CoreClkBoost=1234')
+        Assert-Equal (Get-GpuState).data.applied 'commandSent' 'state compares the curve only'
+        Assert-Equal (Invoke-GpuRollback -CloseAfterburner).code 'msg.gpu.rolledBack' 'no overwrite needed'
     }
 }
