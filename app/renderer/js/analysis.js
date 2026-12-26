@@ -15,10 +15,6 @@
     if (!data) return;
     if (data.windows) {                                   // Windows: details from the PowerShell "detect" step
       const d = data.windows;
-      row(dl, 'analysis.spec.computer', [d.manufacturer, d.model].filter(Boolean).join(' '));
-      row(dl, 'analysis.spec.cpu', d.cpu);
-      row(dl, 'analysis.spec.gpu', d.gpu || t('common.unknown'));
-      row(dl, 'analysis.spec.ram', d.ramGB ? d.ramGB + ' GB' : t('common.unknown'));
       row(dl, 'analysis.spec.windows', d.osVersion);
       row(dl, 'analysis.spec.power', d.powerPlan || t('common.unknown'));
       row(dl, 'analysis.spec.vbs', t(d.hypervisorPresent ? 'analysis.vbs.on' : 'analysis.vbs.off'));
@@ -39,12 +35,14 @@
     let res = null;
     try { res = await KB.getHardware(); } catch { res = null; } finally { KB.refreshing($('specs'), false); btn.disabled = false; }
     if (!res) { KB.showResult($('analysisResult'), 'fail', t('common.failed')); return; }
-    if (res.data) { data = { windows: res.data }; render(); }
+    if (res.data) { data = { windows: res.data }; render(); KB.setHardware(res.data); }
     KB.showResult($('analysisResult'), res.ok ? (res.data && !res.data.modelVerified ? 'warn' : 'ok') : 'fail', KB.message(res));
   }
 
   KB.registerView('analysis', {
     onShow() {
+      KB.showHardware();
+      $('needsCard').hidden = !KB.featureOn('optimizations');
       if (data) return;
       const last = KB.featureOn('optimizations') ? KB.lastGet('detect') : null;     // the last answer at once, refreshed below
       if (last) { data = { windows: last.v }; render(); } else KB.skeleton($('specs'), 8);

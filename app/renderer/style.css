@@ -335,3 +335,15 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 /* Insights: play session summary rows */
 .sess-row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--line, rgba(128, 128, 128, .18)); }
 .sess-row:last-of-type { border-bottom: 0; }
+
+/* ---- Home: what needs attention sits inside the verdict box; secondary cards fold ---- */
+#hero { flex-wrap: wrap; }
+.health-card { flex-basis: 100%; }
+.health-card .checks { margin: 0; }
+.health-card:not(:has(li, .log:not([hidden]))) { display: none; }
+#health details > summary { cursor: pointer; color: var(--muted); padding: 6px 2px; }
+.fold > .card { margin-top: 8px; }
+.fold:has(> .card[hidden]) { display: none; }
+.tile-bar { width: 100%; height: 8px; margin-top: 8px; accent-color: var(--accent); }
+.nav-badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
+.nav-badge[hidden] { display: none; }
