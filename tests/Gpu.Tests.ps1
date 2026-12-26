@@ -67,7 +67,7 @@ Describe 'GPU undervolt' {
             $script:GpuWriter = { param($path, $bytes) Add-Call 'write'; [IO.File]::WriteAllBytes($path, $bytes) }
             $script:GpuWait = { param($ms) }
             $script:GpuLock = { param($dir) $true }
-            $script:GpuTrusted = { param($path, $isParent) $true }   # temp folders belong to the test user
+            $script:GpuTrusted = { param($path) $true }   # temp folders belong to the test user
             $script:GpuDataWriter = { param($path, $bytes) [IO.File]::WriteAllBytes($path, $bytes) }
             $script:GpuTask = @{
                 Get      = { param($name) $script:Tasks.ContainsKey($name) }
@@ -443,9 +443,9 @@ Describe 'GPU undervolt' {
         New-GpuSandbox
         $null = Invoke-Apply
         $applied = Get-ProfileHex
-        foreach ($untrusted in $script:GpuDataDir, (Split-Path $script:GpuDataDir), (Join-Path $script:GpuDataDir 'original.cfg')) {
+        foreach ($untrusted in $script:GpuDataDir, (Join-Path $script:GpuDataDir 'original.cfg')) {
             $script:Untrusted = $untrusted
-            $script:GpuTrusted = { param($path, $isParent) $path -ne $script:Untrusted }
+            $script:GpuTrusted = { param($path) $path -ne $script:Untrusted }
             foreach ($r in (Invoke-Apply -CloseAfterburner), (Invoke-GpuRollback -CloseAfterburner), (Set-GpuStartup -Mode on -AllowRisky)) {
                 Assert-Equal "$($r.code) $($r.args.path)" "msg.gpu.untrustedData $untrusted" 'refused'
             }
@@ -461,26 +461,51 @@ Describe 'GPU undervolt' {
         } finally { [IO.Directory]::Delete($script:GpuDataDir) }
     }
 
-    It 'MVP1-R09 protects a new parent folder instead of refusing it' {
+    It 'MVP1-R09 keeps its data in an own folder and never takes one that others made' {
+        . (Join-Path $PSScriptRoot '..\scripts\lib\Gpu.ps1')   # the defaults, before the sandbox replaces them
+        Assert-Equal $script:GpuDataDir (Join-Path $env:ProgramData 'LegionTuningGpu') 'default folder'
+
         New-GpuSandbox
-        $script:Protected = $false
-        $script:GpuLock = { param($dir) $script:Protected = $true; $true }
-        $script:GpuTrusted = { param($path, $isParent) $script:Protected -or -not $isParent }
-        Assert-Equal (Invoke-Apply).code 'msg.gpu.applied' 'user owned parent, no backup folder yet'
-        Assert-Equal $script:Protected $true 'protected before anything is kept there'
+        $script:GpuTrusted = { param($path) $path -eq $script:GpuDataDir -or (Split-Path $path) -eq $script:GpuDataDir }
+        Assert-Equal (Invoke-Apply).code 'msg.gpu.applied' 'what holds the folder is not judged'
+
+        New-GpuSandbox
+        $null = New-Item -ItemType Directory -Force $script:GpuDataDir
+        $script:Locked = $false
+        $script:GpuLock = { param($dir) $script:Locked = $true; $true }
+        $script:GpuTrusted = { param($path) $false }
+        Assert-Equal (Invoke-Apply).code 'msg.gpu.untrustedData' 'pre-created by someone else'
+        Assert-Equal $script:Locked $false 'not taken over'
     }
 
     It 'MVP1-R03 trusts only folders that administrators alone can change' {
         $admins = 'S-1-5-32-544'; $users = 'S-1-5-32-545'
         function New-Rule($sid, $rights, $inheritOnly = $false) { [pscustomobject]@{ sid = $sid; rights = [int][Security.AccessControl.FileSystemRights]$rights; allow = $true; inheritOnly = $inheritOnly } }
         $locked = @((New-Rule 'S-1-5-18' 'FullControl'), (New-Rule $admins 'FullControl'), (New-Rule $users 'ReadAndExecute'), (New-Rule 'S-1-3-0' 'FullControl' $true))
-        Assert-Equal (Test-GpuAclTrusted $admins $locked $false) $true 'locked'
-        Assert-Equal (Test-GpuAclTrusted 'S-1-5-21-1-2-3-1001' $locked $false) $false 'user owner'
-        $create = $locked + (New-Rule $users 'Write')
-        Assert-Equal (Test-GpuAclTrusted $admins $create $false) $false 'users can write'
-        Assert-Equal (Test-GpuAclTrusted $admins $create $true) $true 'parent: creating new files is harmless'
-        Assert-Equal (Test-GpuAclTrusted $admins ($locked + (New-Rule $users 'DeleteSubdirectoriesAndFiles')) $true) $false 'parent: users can delete'
-        Assert-Equal (Test-GpuPathTrusted (New-Sandbox) $false) $false 'a folder of the user'
+        Assert-Equal (Test-GpuAclTrusted $admins $locked) $true 'locked'
+        Assert-Equal (Test-GpuAclTrusted 'S-1-5-21-1-2-3-1001' $locked) $false 'user owner'
+        Assert-Equal (Test-GpuAclTrusted $admins ($locked + (New-Rule $users 'Write'))) $false 'users can write'
+        Assert-Equal (Test-GpuAclTrusted $admins ($locked + (New-Rule $users 'DeleteSubdirectoriesAndFiles'))) $false 'users can delete'
+        Assert-Equal (Test-GpuPathTrusted (New-Sandbox)) $false 'a folder of the user'
+    }
+
+    It 'MVP1-R10 keeps a copy of what a forced rollback replaces' {
+        New-GpuSandbox
+        $null = Invoke-Apply
+        Set-ProfileText (Get-FakeText 'other')
+        $edited = Get-ProfileHex
+        $r = Invoke-GpuRollback -CloseAfterburner -Overwrite
+        Assert-Equal $r.code 'msg.gpu.rolledBack' 'code'
+        Assert-Equal ((Split-Path -Leaf $r.data.before) -match '^before\.[0-9_]+\.cfg$') $true 'name'
+        Assert-Equal (Get-Hex ([IO.File]::ReadAllBytes($r.data.before))) $edited 'the replaced file'
+
+        New-GpuSandbox
+        $null = Invoke-Apply
+        Set-ProfileText (Get-FakeText 'other')
+        $edited = Get-ProfileHex
+        $script:GpuDataWriter = { param($path, $bytes) throw 'disk full' }
+        Assert-Equal (Invoke-GpuRollback -CloseAfterburner -Overwrite).code 'msg.gpu.rollbackFailed' 'no copy'
+        Assert-Equal (Get-ProfileHex) $edited 'nothing replaced without a copy'
     }
 
     It 'MVP1-R04 saves the exact file of every apply next to the first backup' {

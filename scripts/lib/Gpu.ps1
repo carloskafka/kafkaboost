@@ -11,7 +11,7 @@ $script:GpuPointBytes = 12   # float32 mV, stock MHz, offset MHz
 function Get-GpuConfig { Get-Content -LiteralPath $script:GpuConfigPath -Raw | ConvertFrom-Json }
 
 $script:GpuInstallDir = $null   # default: the config folder under Program Files (x86)
-$script:GpuDataDir = Join-Path ([string]$env:ProgramData) 'LegionTuning\gpu'
+$script:GpuDataDir = Join-Path ([string]$env:ProgramData) 'LegionTuningGpu'   # own folder: LegionTuning is shared with other features
 
 # seams: every side effect outside the data folder goes through one of these (the tests replace them all)
 $script:GpuAdapter = { @(Get-CimInstance Win32_VideoController | ForEach-Object { [string]$_.Name }) }
@@ -21,7 +21,7 @@ $script:GpuStart = { param($exe) Start-Process -FilePath $exe -ArgumentList '-Pr
 $script:GpuWriter = { param($path, $bytes) [IO.File]::WriteAllBytes($path, $bytes) }
 $script:GpuWait = { param($milliseconds) Start-Sleep -Milliseconds $milliseconds }
 $script:GpuLock = { param($dir) Protect-GpuData $dir }
-$script:GpuTrusted = { param($path, $isParent) Test-GpuPathTrusted $path $isParent }
+$script:GpuTrusted = { param($path) Test-GpuPathTrusted $path }
 $script:GpuDataWriter = { param($path, $bytes) [IO.File]::WriteAllBytes($path, $bytes); $null = & icacls.exe $path /setowner '*S-1-5-32-544' }
 $script:GpuTask = @{
     Get      = { param($name) Get-AppAutostart $name }
@@ -234,58 +234,41 @@ function Assert-GpuSupported($Config) {
 
 function Assert-GpuInstalled($Config) { if (-not (Test-Path -LiteralPath (Get-GpuExe $Config))) { Stop-Gpu 'notInstalled' } }
 
-# only SYSTEM, Administrators and TrustedInstaller may own or change what rollback reads back. In the parent folder others
-# may create files (the ProgramData default) but not delete or take over what is there.
-function Test-GpuAclTrusted([string]$OwnerSid, $Rules, [bool]$IsParent) {
+# only SYSTEM, Administrators and TrustedInstaller may own or change what rollback reads back
+function Test-GpuAclTrusted([string]$OwnerSid, $Rules) {
     $trusted = 'S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
     if ($OwnerSid -notin $trusted) { return $false }
     $rights = [Security.AccessControl.FileSystemRights]
-    $forbidden = [int]($rights::Delete -bor $rights::DeleteSubdirectoriesAndFiles -bor $rights::ChangePermissions -bor $rights::TakeOwnership) -bor 0x10000000
-    if (-not $IsParent) { $forbidden = $forbidden -bor [int]$rights::Write -bor 0x40000000 }
+    $forbidden = [int]($rights::Write -bor $rights::Delete -bor $rights::DeleteSubdirectoriesAndFiles -bor $rights::ChangePermissions -bor $rights::TakeOwnership) -bor 0x10000000 -bor 0x40000000
     return (@($Rules | Where-Object { $_.allow -and -not $_.inheritOnly -and $_.sid -notin $trusted -and ($_.rights -band $forbidden) }).Count -eq 0)
 }
 
-function Test-GpuPathTrusted([string]$Path, [bool]$IsParent) {
+function Test-GpuPathTrusted([string]$Path) {
     $acl = Get-Acl -LiteralPath $Path
     $sidType = [Security.Principal.SecurityIdentifier]
     $rules = @($acl.GetAccessRules($true, $true, $sidType) | ForEach-Object {
             [pscustomobject]@{ sid = $_.IdentityReference.Value; rights = [int]$_.FileSystemRights; allow = $_.AccessControlType -eq 'Allow'
                 inheritOnly = [bool]($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) }
         })
-    Test-GpuAclTrusted $acl.GetOwner($sidType).Value $rules $IsParent
+    Test-GpuAclTrusted $acl.GetOwner($sidType).Value $rules
 }
 
-# A folder made by an elevated process can still belong to the user. The parent is shared with other features, so it only
-# loses the user's own control over it; the backup folder is locked completely.
+# a folder made by an elevated process can still belong to the user
 function Protect-GpuData([string]$Dir) {
-    $parent = Split-Path -Parent $Dir
-    $user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    $null = & icacls.exe $parent /setowner '*S-1-5-32-544'
-    $null = & icacls.exe $parent /inheritance:d
-    $null = & icacls.exe $parent /remove:g "*$user"
     $null = & icacls.exe $Dir /setowner '*S-1-5-32-544'
     Set-SensorsAcl $Dir
 }
 
-function Assert-GpuNotLinked([string]$Path) {
-    if ((Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        Stop-Gpu 'untrustedData' @{ path = $Path }
-    }
+function Assert-GpuItemTrusted([string]$Path) {
+    $link = (Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint
+    if ($link -or -not (& $script:GpuTrusted $Path)) { Stop-Gpu 'untrustedData' @{ path = $Path } }
 }
 
-function Assert-GpuItemTrusted([string]$Path, [bool]$IsParent) {
-    Assert-GpuNotLinked $Path
-    if (-not (& $script:GpuTrusted $Path $IsParent)) { Stop-Gpu 'untrustedData' @{ path = $Path } }
-}
-
-# without a backup folder there is nothing to trust yet: it is protected when it is created
+# without a data folder there is nothing to trust yet: it is protected when it is created
 function Assert-GpuDataTrusted {
-    $parent = Split-Path -Parent $script:GpuDataDir
-    Assert-GpuNotLinked $parent
     if (-not (Test-Path -LiteralPath $script:GpuDataDir)) { return }
-    Assert-GpuItemTrusted $parent $true
-    Assert-GpuItemTrusted $script:GpuDataDir $false
-    foreach ($item in Get-ChildItem -LiteralPath $script:GpuDataDir -Force) { Assert-GpuItemTrusted $item.FullName $false }
+    Assert-GpuItemTrusted $script:GpuDataDir
+    foreach ($item in Get-ChildItem -LiteralPath $script:GpuDataDir -Force) { Assert-GpuItemTrusted $item.FullName }
 }
 
 # written beside the target, read back, then renamed: a half written file never takes its place
@@ -443,10 +426,10 @@ function New-GpuBackup($Slot) {
     return $true
 }
 
-# the exact file of this run, so neither a failed restore nor an overwrite can lose the user's curve
-function Save-GpuBefore($Slot) {
+# the exact file about to be replaced, so neither a failed restore nor an overwrite can lose the user's curve
+function Save-GpuBefore([byte[]]$Bytes) {
     $path = Join-Path $script:GpuDataDir "before.$(Get-Date -Format yyyyMMdd_HHmmss_fff).cfg"
-    Write-GpuDataFile $path $Slot.bytes
+    Write-GpuDataFile $path $Bytes
     return $path
 }
 
@@ -483,7 +466,7 @@ function Write-GpuCurve($Config, $Slot, $Target) {
     Initialize-GpuDataDir
     $previousState = if (Test-Path -LiteralPath (Get-GpuStatePath)) { [IO.File]::ReadAllBytes((Get-GpuStatePath)) }
     $madeBackup = New-GpuBackup $Slot
-    $before = Save-GpuBefore $Slot
+    $before = Save-GpuBefore $Slot.bytes
     $started = $false
     try {
         $state = @{ offsets = @($Target.points | ForEach-Object { $_.offsetMHz }) } | ConvertTo-Json -Compress
@@ -558,11 +541,13 @@ function Invoke-GpuRollback([switch]$CloseAfterburner, [switch]$Overwrite) {
         Assert-GpuUnchanged $path $config -Overwrite:$Overwrite
         Close-GpuAfterburner $config $CloseAfterburner
         Assert-GpuUnchanged $path $config -Overwrite:$Overwrite
+        $replaced = @{}
+        if ($Overwrite) { $replaced.before = Save-GpuBefore ([IO.File]::ReadAllBytes($path)) }
         Restore-GpuBackup $path $backup
         Start-GpuProfile $config
         Move-Item -LiteralPath (Get-GpuBackupPath) -Destination (Join-Path $script:GpuDataDir "original.$(Get-Date -Format yyyyMMdd_HHmmss_fff).cfg")
         Remove-Item -LiteralPath (Get-GpuStatePath) -ErrorAction SilentlyContinue
-        New-GpuResult $true 'rolledBack'
+        New-GpuResult $true 'rolledBack' @{} $replaced
     }
 }
 
