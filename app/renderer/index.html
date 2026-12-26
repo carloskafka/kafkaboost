@@ -629,16 +629,16 @@
           </div>
           <div id="rpResult" class="result" hidden></div>
         </div>
-        <div class="card">
+        <div class="card rollback-card">
           <h2 class="h2" data-i18n="restore.what"></h2>
-          <ul class="changes">
-            <li data-i18n="restore.w1"></li>
-            <li data-i18n="restore.w2"></li>
-            <li data-i18n="restore.w3"></li>
-          </ul>
-          <label class="check"><input type="checkbox" id="restoreVbs"><span data-i18n="restore.vbs"></span></label>
+          <ol class="actions-list">
+            <li><strong data-i18n="restore.w1.title"></strong><p data-i18n="restore.w1"></p></li>
+            <li><strong data-i18n="restore.w2.title"></strong><p data-i18n="restore.w2"></p></li>
+          </ol>
+          <label class="check rollback-vbs"><input type="checkbox" id="restoreVbs"><span><span data-i18n="restore.vbs"></span> <span class="muted" data-i18n="restore.w3"></span></span></label>
           <div id="restoreResult" class="result" hidden></div>
-          <div class="actions"><button id="rollback" class="btn danger-fill" type="button" data-i18n="restore.button">Roll everything back</button></div>
+          <div class="actions"><button id="rollback" class="btn rollback-btn" type="button" data-i18n="restore.button"></button></div>
+          <p class="muted rollback-scope" data-i18n="restore.scope"></p>
         </div>
       </section>
 
