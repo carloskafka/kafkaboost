@@ -232,6 +232,15 @@
       }
     },
     {
+      "id": "msi-afterburner",
+      "name": "MSI Afterburner",
+      "category": "tools",
+      "desc": "GPU tuning and monitoring tool, used by the GPU undervolt page.",
+      "ids": {
+        "win32": "Guru3D.Afterburner"
+      }
+    },
+    {
       "id": "7zip",
       "name": "7-Zip",
       "category": "tools",

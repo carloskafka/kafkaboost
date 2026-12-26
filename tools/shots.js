@@ -68,6 +68,13 @@ async function run({ win, dir, shot, js, sleep, demo, settings, PLATFORM }) {
     await click('#rammapAgree'); await sleep(200); await click('#rammapDownload'); await until("!document.getElementById('rammapActionsCard').hidden"); await sleep(500);
     await js(win, "document.querySelectorAll('#rammapActions .rammap-row .btn')[4].click(); 0"); await sleep(500); await click('#cfOk'); await until("!document.getElementById('rammapHistoryCard').hidden"); await sleep(600);
     await js(win, "document.getElementById('rammapActionsCard').scrollIntoView({ block: 'start' }); 0"); await sleep(500); await shot(win, out('rammap-run'));
+    // GPU undervolt: the page after a demo install, then with the curve preview open
+    demo.resetGpu(); demo.state.gpu.installed = true;
+    await click('[data-view=optimizations]'); await sleep(900); await click('#openGpu'); await until("!document.getElementById('gpu').hidden && !document.getElementById('gpuPreview').disabled"); await sleep(500);
+    await js(win, "document.querySelector('.main').scrollTop = 0; 0"); await sleep(300); await shot(win, out('gpu'));
+    await click('#gpuPreview'); await until("!document.getElementById('gpuPreviewOut').hidden"); await sleep(300);
+    await js(win, "document.querySelector('#gpuPreviewOut details').open = true; document.getElementById('gpuPreview').closest('.card').scrollIntoView({ block: 'start' }); 0"); await sleep(500); await shot(win, out('gpu-preview'));
+    demo.resetGpu();
     await click('[data-view=cleanup]'); await sleep(1500); await shot(win, out('cleanup'));
     await click('[data-view=apps]'); for (let i = 0; i < 50 && (await js(win, "document.getElementById('apps').hidden")); i++) await sleep(100); await sleep(2200); await shot(win, out('apps'));
     demo.state.sensorsInstalled = true;          // the consent card is covered by the UI test; the shot shows the live cards
