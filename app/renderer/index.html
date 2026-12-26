@@ -301,11 +301,14 @@
         </div>
         <div class="card">
           <div class="cs2-head"><h2 class="h2" data-i18n="memory.live.title"></h2><span id="memStatus" class="chip status"></span></div>
+          <div id="memCards" class="memcards"></div>
           <div id="memBar" class="membar" role="img"></div>
           <div id="memLegend" class="memlegend"></div>
-          <div id="memCards" class="memcards"></div>
-          <p class="muted" data-i18n="memory.note"></p>
-          <div class="actions left"><button id="memOpenRammap" class="btn" type="button" data-i18n="memory.openRammap"></button></div>
+          <details><summary data-i18n="memory.what"></summary><p class="muted" data-i18n="memory.note"></p></details>
+        </div>
+        <div class="card mem-clean">
+          <div class="row-text"><div class="row-title" data-i18n="rammap.title"></div><div class="row-hint" data-i18n="memory.cleanHint"></div></div>
+          <button id="memOpenRammap" class="btn" type="button" data-i18n="memory.openRammap"></button>
         </div>
       </section>
 
@@ -319,12 +322,6 @@
             <p class="muted" data-i18n="rammap.intro"></p>
           </div>
         </div>
-        <div class="card">
-          <h2 class="h2" data-i18n="rammap.honest.title"></h2>
-          <ul class="changes">
-            <li data-i18n="rammap.honest.1"></li><li data-i18n="rammap.honest.2"></li><li data-i18n="rammap.honest.3"></li>
-          </ul>
-        </div>
         <div id="rammapGet" class="card" hidden>
           <h2 class="h2" data-i18n="rammap.get.title"></h2>
           <p class="muted" id="rammapGetText"></p>
@@ -335,6 +332,7 @@
         <div class="card">
           <div class="cs2-head"><h2 class="h2" data-i18n="rammap.mem.title"></h2><span id="rammapStatus" class="chip status"></span></div>
           <table class="kv" id="rammapMem"></table>
+          <p id="rammapLast" class="muted" hidden></p>
           <p class="muted" data-i18n="rammap.mem.note"></p>
           <div class="actions left"><button id="rammapRefresh" class="btn small ghost" type="button" data-i18n="rammap.mem.refresh"></button></div>
         </div>
@@ -361,11 +359,17 @@
           <p class="muted" data-i18n="rammap.auto.hint"></p>
           <div id="rammapAutoNotice" class="result" hidden></div>
         </div>
-        <div id="rammapHistoryCard" class="card" hidden>
-          <h2 class="h2" data-i18n="rammap.history.title"></h2>
+        <details id="rammapHistoryCard" class="card" hidden>
+          <summary data-i18n="rammap.history.title"></summary>
           <p id="rammapTotals" class="muted"></p>
           <table class="kv" id="rammapHistory"></table>
-        </div>
+        </details>
+        <details class="rm-honest">
+          <summary data-i18n="rammap.honest.title"></summary>
+          <ul class="changes">
+            <li data-i18n="rammap.honest.1"></li><li data-i18n="rammap.honest.2"></li><li data-i18n="rammap.honest.3"></li>
+          </ul>
+        </details>
       </section>
       <section id="setup" class="view" hidden>
         <header class="hero">
