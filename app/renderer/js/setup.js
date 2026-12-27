@@ -75,6 +75,7 @@
   function rowValue(part, value) {
     if (part === 'tweaks') return t(`setup.status.${value}`);
     if (value === 'install') return t('setup.toInstall');
+    if (part === 'throttlestop' && (value === '0' || value === '1')) return t(value === '1' ? 'setup.on' : 'setup.off');   // ini switches
     if (value === 'true' || value === 'false') return t(value === 'true' ? 'setup.on' : 'setup.off');
     return value;
   }

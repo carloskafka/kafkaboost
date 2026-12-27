@@ -127,3 +127,14 @@ test('remembers the opened file, so a restore can continue after a restart', asy
   await s.flow.apply({ setupInstall: true });
   assert.strictEqual(s.flow.last(), null);
 });
+
+test('every ThrottleStop key KafkaBoost restores has a readable name in both languages', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const template = fs.readFileSync(path.join(__dirname, '..', '..', 'config', 'ThrottleStop.settings.ini'), 'utf8');
+  const keys = [...template.matchAll(/^([A-Za-z]\w*)=/gm)].map((m) => m[1]).concat('IccMaxNew20');
+  assert.ok(keys.length > 10);
+  for (const lang of ['en', 'pt-BR']) {
+    const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'renderer', 'i18n', `${lang}.json`), 'utf8'));
+    assert.deepEqual(keys.filter((k) => !dict[`setup.ini.${k}`]), [], lang);
+  }
+});
