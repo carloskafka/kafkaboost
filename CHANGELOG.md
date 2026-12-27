@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.8.0](https://github.com/carloskafka/kafkaboost/compare/v1.7.0...v1.8.0) (2026-12-27)
+
+
+### Features
+
+* **app:** compact app rows, installed first ([#56](https://github.com/carloskafka/kafkaboost/issues/56)) ([46cae6a](https://github.com/carloskafka/kafkaboost/commit/46cae6aa0be35f8122d8c73deadd49b1685e1b4c))
+* **app:** group Settings by when each option matters ([#59](https://github.com/carloskafka/kafkaboost/issues/59)) ([8bad5a1](https://github.com/carloskafka/kafkaboost/commit/8bad5a1a7af94b462fe71392a922de7397315b4e))
+* **app:** group the side menu into seven entries with tabs ([#45](https://github.com/carloskafka/kafkaboost/issues/45)) ([d5f4477](https://github.com/carloskafka/kafkaboost/commit/d5f4477b9c8d068b310b2811ec916516711a1c06))
+* **app:** guide the setup restore in three steps ([#57](https://github.com/carloskafka/kafkaboost/issues/57)) ([d74fe55](https://github.com/carloskafka/kafkaboost/commit/d74fe55cc673899d004bf366c204d75b32122601))
+* **app:** lead Play sessions with the last session's four numbers ([#54](https://github.com/carloskafka/kafkaboost/issues/54)) ([f1fe0e4](https://github.com/carloskafka/kafkaboost/commit/f1fe0e48c192917fb63b20441888819e0567ccd0))
+* **app:** lighter Memory and RAMMap pages ([#52](https://github.com/carloskafka/kafkaboost/issues/52)) ([d134c7c](https://github.com/carloskafka/kafkaboost/commit/d134c7cca220eb154a13b88591fd530fb8c8c1ac))
+* **app:** put the problems inside the Home verdict and move hardware to This PC ([#46](https://github.com/carloskafka/kafkaboost/issues/46)) ([ee611b3](https://github.com/carloskafka/kafkaboost/commit/ee611b3219e3ca26a19ef64266e1b5c51fb96f76))
+* **app:** run the CPU wizard steps across the top ([#49](https://github.com/carloskafka/kafkaboost/issues/49)) ([6d27270](https://github.com/carloskafka/kafkaboost/commit/6d272700421627c6cac927e5b119aa5519b14504))
+* **app:** search and shortcuts on Help ([#60](https://github.com/carloskafka/kafkaboost/issues/60)) ([986eaf9](https://github.com/carloskafka/kafkaboost/commit/986eaf9cb8ba1799ae2e5eed7f87a45caf010a1a))
+* **app:** show applied values on Tune and give Windows tweaks its own tab ([#48](https://github.com/carloskafka/kafkaboost/issues/48)) ([a99dd7c](https://github.com/carloskafka/kafkaboost/commit/a99dd7c56a6412329305269dce002895726e6517))
+* **app:** spell out what the CPU rollback does ([#58](https://github.com/carloskafka/kafkaboost/issues/58)) ([e67f26c](https://github.com/carloskafka/kafkaboost/commit/e67f26cad51da1b5cbde56960fe0d585dddcc3a7))
+* **app:** summarise each part on Live sensors ([#53](https://github.com/carloskafka/kafkaboost/issues/53)) ([3e8160e](https://github.com/carloskafka/kafkaboost/commit/3e8160e8e872c720b20b0b7067f7a1876cb14242))
+* **app:** three numbered actions on the Counter-Strike 2 page ([#51](https://github.com/carloskafka/kafkaboost/issues/51)) ([4e2956b](https://github.com/carloskafka/kafkaboost/commit/4e2956bcbecd31c86b2a746940a6d8853434b9f9))
+* **app:** three steps and a curve chart on the GPU page ([#50](https://github.com/carloskafka/kafkaboost/issues/50)) ([3fa2697](https://github.com/carloskafka/kafkaboost/commit/3fa26974cb9d23c4f4425aff9bc2144f4354c4e3))
+* **app:** total first and risk apart on Cleanup ([#55](https://github.com/carloskafka/kafkaboost/issues/55)) ([0b9865f](https://github.com/carloskafka/kafkaboost/commit/0b9865f0ba6b20096a90c2ca68ea72cfd4844e45))
+
+
+### Bug Fixes
+
+* **app:** name every ThrottleStop value on the setup comparison ([#63](https://github.com/carloskafka/kafkaboost/issues/63)) ([8e65560](https://github.com/carloskafka/kafkaboost/commit/8e65560de834aa3aea3b2cf31ae2109c20b605e7))
+* **app:** pick the right numbers for the Live sensors cards ([#64](https://github.com/carloskafka/kafkaboost/issues/64)) ([7036146](https://github.com/carloskafka/kafkaboost/commit/7036146409d917e285a9ec12a3f28c6a588f1629))
+* **app:** put the Cleanup total and button on top ([#61](https://github.com/carloskafka/kafkaboost/issues/61)) ([af6a196](https://github.com/carloskafka/kafkaboost/commit/af6a196fb3f8127a986fa8d6d57c0ded2ff73ec0))
+* **app:** show maintenance results next to their buttons ([#66](https://github.com/carloskafka/kafkaboost/issues/66)) ([23ff768](https://github.com/carloskafka/kafkaboost/commit/23ff7681ce6bcbd7d0af1c7f66c0658f75a98622))
+* use the new page names in messages and docs ([#65](https://github.com/carloskafka/kafkaboost/issues/65)) ([75f942d](https://github.com/carloskafka/kafkaboost/commit/75f942d0bc848b50ec032e524b869508e54e7f40))
+
 ## [1.7.0](https://github.com/carloskafka/kafkaboost/compare/v1.6.0...v1.7.0) (2026-12-26)
 
 
