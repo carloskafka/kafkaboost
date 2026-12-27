@@ -41,7 +41,7 @@
     else KB.showResult($('updateResult'), 'ok', t('settings.upToDate', { version: r.current }));
   }
 
-  const maint = (kind, text) => KB.showResult($('maintResult'), kind, text);
+  const maint = (kind, text, id = 'maintResult') => KB.showResult($(id), kind, text);      // a result shows next to the button used
 
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('#themeSeg [data-theme-value]').forEach((b) => b.addEventListener('click', () => save({ theme: b.dataset.themeValue })));
@@ -66,7 +66,7 @@
     $('mLogs').addEventListener('click', () => window.kb.openPath('logs'));
     $('mBackups').addEventListener('click', async () => { const r = await window.kb.openInstallDir(); if (!r.ok) maint('fail', t('common.failed')); });
     $('mCache').addEventListener('click', async () => { await window.kb.clearCache(); maint('ok', t('settings.cacheCleared')); });
-    $('mDelBackups').addEventListener('click', async () => { const r = await window.kb.runStep('cleanbackups', {}); maint(r.ok ? 'ok' : 'fail', KB.message(r)); });
+    $('mDelBackups').addEventListener('click', async () => { const r = await window.kb.runStep('cleanbackups', {}); maint(r.ok ? 'ok' : 'fail', KB.message(r), 'resetResult'); });
     $('mReset').addEventListener('click', async () => {
       if (!window.confirm(t('settings.resetConfirm'))) return;
       KB.setSettings(await window.kb.settings.reset()); fill(); flashSaved();
