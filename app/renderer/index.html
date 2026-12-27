@@ -490,14 +490,15 @@
             <p class="muted" data-i18n="cleanup.intro"></p>
           </div>
         </div>
-        <div class="card">
-          <div class="clean-top"><span id="cleanLast" class="muted"></span>
-            <button id="cleanScan" class="btn small" type="button" data-i18n="cleanup.scan"></button></div>
-          <div id="cleanList" class="clean-list"></div>
-          <div class="clean-foot"><span id="cleanSelected" class="muted"></span>
-            <button id="cleanRun" class="btn primary" type="button" data-i18n="cleanup.run" disabled></button></div>
-          <div id="cleanResult" class="result" hidden></div>
+        <div class="card clean-total">
+          <div class="row-text"><div id="cleanSelected" class="clean-big"></div><span id="cleanLast" class="muted"></span></div>
+          <div class="actions">
+            <button id="cleanScan" class="btn small" type="button" data-i18n="cleanup.scan"></button>
+            <button id="cleanRun" class="btn primary" type="button" data-i18n="cleanup.run" disabled></button>
+          </div>
         </div>
+        <div id="cleanResult" class="result" hidden></div>
+        <div id="cleanList" class="clean-groups"></div>
       </section>
 
       <!-- ===== Sensors ===== -->

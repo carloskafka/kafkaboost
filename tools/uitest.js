@@ -262,6 +262,9 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   void recoOpen;
   check('after Apply recommended the safe recommended ones are on', await js(win, "['fast-startup-off','background-apps-off','game-dvr-off','mouse-accel-off','advertising-id-off'].every(id => document.querySelector('.tweak[data-id=' + id + '] input').checked)"));
 
+  await click('[data-view=cleanup]'); await sleep(900);
+  check('cleanup: the total and Clean selected sit above the list', await js(win, "(()=>{const l=document.getElementById('cleanList'); return ['cleanSelected','cleanRun'].every((i)=>!!(document.getElementById(i).compareDocumentPosition(l) & 4)) && !l.closest('.card');})()"));
+
   // help: the questions filter and the shortcuts open their pages
   await click('[data-view=help]'); await sleep(300);
   await js(win, "(()=>{const i=document.getElementById('helpSearch'); i.value='vbs'; i.dispatchEvent(new Event('input'));})()");

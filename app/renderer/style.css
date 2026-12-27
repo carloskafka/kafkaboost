@@ -486,3 +486,5 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 .help-card { display: flex; flex-direction: column; gap: 4px; text-align: left; color: inherit; font: inherit; cursor: pointer; margin: 0; }
 .help-card:hover, .help-card:focus-visible { border-color: var(--accent); }
 .help-card .muted { margin: 0; font-size: 12.5px; }
+
+.clean-total .actions { flex: none; margin: 0; align-items: center; }
