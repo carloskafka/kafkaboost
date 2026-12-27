@@ -8,7 +8,7 @@
 
 A guided, reversible [ThrottleStop](https://www.techpowerup.com/download/techpowerup-throttlestop/) tuning for the **Lenovo Legion 83DE
 (Intel Core i9-14900HX)**: undervolt, boost-clock caps and power limits, a one-click installer, an always-on watchdog, and an
-Electron app whose **Dashboard** screen tells you whether the optimization is still in place after a Windows update.
+Electron app whose **Home** screen tells you whether the optimization is still in place after a Windows update.
 
 > The product is called **KafkaBoost**. The GitHub repository is also called `kafkaboost` since 2026-10-14 (it was `legion-14900hx-throttlestop`; GitHub redirects the old address). The app id, the scheduled task names, the `%ProgramData%\LegionTuning` folder and the package name keep their historical names on purpose: renaming them would break existing installs and auto-update.
 
@@ -16,7 +16,7 @@ Electron app whose **Dashboard** screen tells you whether the optimization is st
 
 | Landing page (`docs/index.html`) | About the app (`docs/about-app.html`) |
 |---|---|
-| <a href="docs/index.html"><img src="docs/assets/health-ok.png" alt="Landing page hero: KafkaBoost Dashboard screenshot" width="420"></a> | <a href="docs/about-app.html"><img src="docs/assets/tweaks.png" alt="About the app: tweak catalog screenshot" width="420"></a> |
+| <a href="docs/index.html"><img src="docs/assets/health-ok.png" alt="Landing page hero: KafkaBoost Home screenshot" width="420"></a> | <a href="docs/about-app.html"><img src="docs/assets/tweaks.png" alt="About the app: tweak catalog screenshot" width="420"></a> |
 | Product page: how it works, real numbers, results with their caveats, features, availability per OS. [EN](https://carloskafka.github.io/kafkaboost/) · [PT-BR](https://carloskafka.github.io/kafkaboost/pt-br/) | The documentation hub: overview, quick start, walkthrough, what gets applied, troubleshooting, roadmap. English only. [Open](https://carloskafka.github.io/kafkaboost/about-app.html) |
 
 Other pages (English and `pt-br/`): `compare.html`, `download.html`, `faq.html`, `privacy.html`, `terms.html`. `node tools/check-site.js` verifies links, anchors, language parity and the numbers.
@@ -66,7 +66,7 @@ install.cmd -InstallDir "D:\ThrottleStop" -SkipVBS
 Options: `-InstallDir`, `-ZipPath <zip>`, `-SkipVBS`, `-NoStart`, `-HWiNFODir <dir>`, `-TaskOnly`.
 
 ### 3. Check it and make a shortcut
-Open the app: **Dashboard** should say *Your PC is optimized*. Create a desktop and Start Menu shortcut with the app icon (the
+Open the app: **Home** should say *Your PC is optimized*. Create a desktop and Start Menu shortcut with the app icon (the
 "run as administrator" flag is set):
 
 ```powershell
@@ -80,26 +80,26 @@ Run from a terminal: `cd app; npm install; npm start` (administrator needed to a
 
 ## The app (`app/`)
 
-| Dashboard — health check | After a Windows update |
+| Home — health check | After a Windows update |
 |---|---|
-| <img src="docs/assets/health-ok.png" alt="Dashboard: your PC is optimized"> | <img src="docs/assets/health-attention.png" alt="Dashboard: settings drifted after a Windows update, Fix it button"> |
+| <img src="docs/assets/health-ok.png" alt="Home: your PC is optimized"> | <img src="docs/assets/health-attention.png" alt="Home: settings drifted after a Windows update, Fix it button"> |
 
 | Optimizations — tweak catalog | Cleanup | Settings |
 |---|---|---|
 | <img src="docs/assets/tweaks.png" alt="Optimizations: 31 tweaks with search, category filters, risk badges and toggles"> | <img src="docs/assets/cleanup.png" alt="Cleanup: sizes measured first, delete only what is ticked"> | <img src="docs/assets/settings.png" alt="Settings: theme, language, tray and update options"> |
 
-The side menu has eleven sections: **Dashboard**, **System analysis**, **Optimizations**, **Cleanup**, **Restore**, **Sensors**, **Memory**, **Insights**, **Apps**, **Settings** and **Help**. **Memory** (Windows only) shows the Windows memory counters live (installed, in use, available, free, standby, modified), read-only, every 2 s while the page is open; **Optimizations** also holds the Memory cleanup (RAMMap) page, with an optional, opt-in auto clean during play sessions. **Insights** (Windows only) records play sessions (temperature, P/E clocks, package power and standby / free memory every 5 s, manually or automatically) and gives advisory boost clock advice that never changes a setting.
+The side menu has seven entries, with tabs inside: **Home** (health check; **This PC** for hardware), **Tune** (overview, CPU wizard, GPU, Windows tweaks, Counter-Strike 2), **Monitor** (Live sensors, Memory, Play sessions), **Maintain** (Cleanup, Apps), **Backup & undo** (Setup file, Undo & restore points), **Settings** and **Help**. **Memory** (Windows only) shows the Windows memory counters live (installed, in use, available, free, standby, modified), read-only, every 2 s while the page is open, and leads to the Memory cleanup (RAMMap) actions, with an optional, opt-in auto clean during play sessions. **Play sessions** (Windows only) records temperature, P/E clocks, package power and standby / free memory every 5 s, manually or automatically, and gives advisory boost clock advice that never changes a setting.
 The app is being renamed **KafkaBoost** (launchers and window already; the repo, package ids and task names keep their old names).
 Light and dark theme, English and Brazilian Portuguese.
 
-- **Dashboard** compares the settings, the startup task, VBS and the Windows build with the moment you set it up, offers **Fix it**, which re-applies only what drifted, and adds: **live tiles** (CPU package temperature, highest P-core clock, package
-  power) read from HWiNFO shared memory about every 2 s while the Dashboard and the window are visible, each labelled with the time it was read
+- **Home** compares the settings, the startup task, VBS and the Windows build with the moment you set it up, offers **Fix it**, which re-applies only what drifted, and adds: **live tiles** (CPU package temperature, highest P-core clock, package
+  power) read from HWiNFO shared memory about every 2 s while the Home and the window are visible, each labelled with the time it was read
   and never faked; when they cannot be read the app says why (not elevated: *Run KafkaBoost as administrator*, with a restart button, because
   HWiNFO runs elevated and a normal app cannot open its sensors; elevated: the notice says in words whether HWiNFO is not installed, not running or running with Shared Memory Support off, and for an installed but stopped HWiNFO it offers a one-click *Start HWiNFO*, with an explicit checkbox when its INI has shared memory off);
   **hardware cards** (processor, graphics, memory with speed, each disk by model, size and type, system; never a serial number); an
   **optimization level** computed only from real data, `(active safe recommended tweaks + 1 if the CPU tuning is in place) / (safe recommended
   tweaks available + 1 when the CPU tuning applies)`, with the formula shown; and **Apply recommended** (same confirmation as in
-  Optimizations: restore point first, safe tweaks only).
+  Windows tweaks: restore point first, safe tweaks only).
   Under the tiles, the **Live telemetry source (HWiNFO)** card gets HWiNFO for you: *Check what will be downloaded* reads the official
   [download page](https://www.hwinfo.com/download/) and shows the version, the source address and the expected signer; after you tick
   the consent box, *Download and install* fetches the portable zip, requires `HWiNFO64.exe` inside it and a **valid digital signature
@@ -109,9 +109,9 @@ Light and dark theme, English and Brazilian Portuguese.
   arguments to HWiNFO and never starts a second copy; *Stop* only ends the process that runs from that exact file. Installing, starting
   and stopping need administrator rights. **Settings > Start HWiNFO with KafkaBoost** (off by default) starts an installed HWiNFO once, a few seconds after the app starts (also when it starts hidden at logon), only if it is not running and its INI already has shared memory on; it never edits the INI for you. HWiNFO is proprietary freeware for non-commercial use and is **not** in this repository.
   If the site answers with a protection page instead of the zip, the card says so and lets you pick a zip you downloaded yourself
-  (same checks). **Not run on the PC yet:** the elevated install, start and stop, the Dashboard notice's Start button and the start-with-the-app setting (only run against the demo and fakes; see `docs/TESTING.md`).
-- **System analysis** is a read-only look at the PC (model, CPU, GPU, RAM, Windows, power plan, VBS) and whether the tuning can be applied.
-- **Optimizations** is a catalog of 31 tweaks (performance, GPU, gaming, network, privacy, appearance) with search, category
+  (same checks). **Not run on the PC yet:** the elevated install, start and stop, the Home notice's Start button and the start-with-the-app setting (only run against the demo and fakes; see `docs/TESTING.md`).
+- **Home > This PC** is a read-only look at the PC (model, CPU, GPU, RAM, Windows, power plan, VBS) and whether the tuning can be applied.
+- **Tune > Windows tweaks** is a catalog of 31 tweaks (performance, GPU, gaming, network, privacy, appearance) with search, category
   filters and a risk badge on each (`safe`, `advanced`, `risky`). Toggle one on and the previous value is saved, so toggling it
   off restores exactly what was there. *Apply recommended* applies only the safe ones; advanced ones ask first; the two risky
   ones (Defender real-time protection, core isolation) need two confirmations. No FPS gain is promised: nothing here was
@@ -126,9 +126,9 @@ Light and dark theme, English and Brazilian Portuguese.
 - **Sensors** (Windows) shows live temperatures, clocks, voltages, power, fans and load for the CPU, GPU, board, disks and memory, refreshed about every 2 s while the screen is open, with a pause button, session min/max, generic warm (80 C) and hot (90 C) highlights and a copy/save of the snapshot as JSON. It is a viewer of the HWMonitor kind; it does **not** measure DPC/ISR latency, so it does not replace LatencyMon. The sensor library is [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0). It is not bundled: when you tick the consent box and click *Get sensor support* the app downloads the pinned release from GitHub, refuses it if its SHA-256 differs from the one in `config/sensors.json`, unpacks only the DLLs under `%ProgramData%\LegionTuning\sensors` and deletes the zip. CPU temperature, clocks and power additionally need the third-party **PawnIO** driver, which the app does not install (without it they are shown as missing, not zero); disks and board sensors need administrator rights. We did not test any anti-cheat with that driver. Verified on a real PC: the download and hash check and a non-elevated read; **an elevated read was not run**.
 - **Apps** installs and removes a short list of popular apps (browsers, Steam, Discord, VLC, OBS, 7-Zip and more) with the package manager your system already has: winget on Windows, Homebrew on macOS, Flatpak (or apt, dnf, pacman through a password prompt) on Linux. It works on all three systems, bundles nothing, and removing an app asks first. You can also search the package manager, export the installed list to a JSON file and import it on another PC (the app shows the list and asks before installing anything). On Windows it can also remove pre-installed Store apps (News, Solitaire, Clipchamp and others) from a fixed list, one at a time; each can be reinstalled from the Microsoft Store. The ids were checked against the package sites, but only the read-only Windows parts (`winget list`, `winget search`, the Store-app list) were run on a real machine: **installing and removing with winget was not run for real, and the macOS and Linux code was never run at all**; it is covered by unit tests with a fake command runner.
 
-<img src="docs/assets/hwinfo-consent.png" alt="Dashboard: the live telemetry source card shows the version, source and signer before the download is confirmed (demo data)" width="560">
+<img src="docs/assets/hwinfo-consent.png" alt="Home: the live telemetry source card shows the version, source and signer before the download is confirmed (demo data)" width="560">
 
-<img src="docs/assets/health-start-hwinfo.png" alt="Dashboard: no live readings because HWiNFO is installed but not running; the notice offers Start HWiNFO (demo data)" width="560">
+<img src="docs/assets/health-start-hwinfo.png" alt="Home: no live readings because HWiNFO is installed but not running; the notice offers Start HWiNFO (demo data)" width="560">
 
 <img src="docs/assets/setup.png" alt="Setup backup and restore: the parts of a setup file with current and new values (demo data)" width="560">
 
@@ -188,7 +188,7 @@ The installer registers the task `ThrottleStop_Autostart`: at logon, highest pri
 ## Monitoring
 
 - `config\HWiNFO64.INI` turns on HWiNFO shared memory (`SensorsSM=1`). Never launch HWiNFO with command-line arguments (the free
-  version shows an error). The Dashboard card does all of this for you (see above); by hand, put the INI next to `HWiNFO64.exe`.
+  version shows an error). The Home card does all of this for you (see above); by hand, put the INI next to `HWiNFO64.exe`.
 - `scripts\monitoring\hwinfo_logger.ps1` logs temperatures, clocks, power and throttle flags every 2 s to `logs\hwinfo_log.csv`.
 - `scripts\monitoring\perf_logger.ps1` logs CPU frequency / memory counters (UTF-8 BOM, pt-BR counter names).
 
@@ -204,7 +204,7 @@ while it is on; the boost and power caps are separate and may still apply.
   the UI, the Windows installer package (`npm run dist` builds an unsigned installer locally; the release workflow has not run on GitHub yet), a real in-app update, an elevated apply/revert of the tweaks on a real PC (they are tested against a sandbox registry), macOS and Linux.
 - KafkaBoost's GPU apply, rollback, startup task and Afterburner install have not been verified on real hardware, and the curve was not validated for stability; an unstable curve can freeze the screen or crash a game.
 - Tweaks change Windows settings; the risky ones lower security. Use at your own risk.
-- ThrottleStop is not redistributed here: the app downloads it from TechPowerUp when you agree. HWiNFO (proprietary freeware, non-commercial use only) is optional and is never bundled or redistributed: the Dashboard card downloads it from hwinfo.com only after you read the version and source and tick the consent box, and refuses it unless the exe carries a valid REALiX signature. The Sensors screen downloads LibreHardwareMonitor (MPL-2.0) from its official GitHub release only when you agree; nothing of it is in this repository.
+- ThrottleStop is not redistributed here: the app downloads it from TechPowerUp when you agree. HWiNFO (proprietary freeware, non-commercial use only) is optional and is never bundled or redistributed: the Home card downloads it from hwinfo.com only after you read the version and source and tick the consent box, and refuses it unless the exe carries a valid REALiX signature. The Sensors screen downloads LibreHardwareMonitor (MPL-2.0) from its official GitHub release only when you agree; nothing of it is in this repository.
 - Model-specific: Lenovo Legion type 83DE (HWiNFO calls it "Legion Pro 7 16IRX9H"). Other models need their own limits.
 - Changing CPU voltages can cause instability. Use at your own risk.
 
@@ -228,7 +228,7 @@ KafkaBoost.cmd/.command/.lnk  launchers for the app
 app/                   Electron app: src/ (main, preload, settings, updates, i18n, tray, demo), renderer/, build/ (icons), test/ (node tests)
 config/                ThrottleStop.settings.ini, HWiNFO64.INI, defaults.json, tweaks.json (tweak catalog), sensors.json (pinned sensor library), gpu.json (GPU undervolt), hwinfo.json (official HWiNFO page, signer)
 scripts/               Install-Tuning.ps1, Steps.ps1, Create-Shortcut.ps1, lib/ (Tuning, Health, Tweaks, Cleanup, Restore, Sensors, Gpu, Hwinfo), monitoring/, maintenance/
-tests/                 Pester tests for the library (272)
+tests/                 Pester tests for the library (273)
 tools/                 make-icons.js, make-shots.ps1, run-uitest.ps1 (UI checks)
 docs/                  GitHub Pages site (index.html landing, about-app.html docs hub, compare/download/faq/privacy/terms, pt-br/ mirror, site.css, site.js, assets/) and the reference documents
 local/                 git-ignored: backups, evidence, experiments
