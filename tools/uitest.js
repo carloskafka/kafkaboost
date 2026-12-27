@@ -265,6 +265,8 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await click('[data-view=cleanup]'); await sleep(900);
   check('cleanup: the total and Clean selected sit above the list', await js(win, "(()=>{const l=document.getElementById('cleanList'); return ['cleanSelected','cleanRun'].every((i)=>!!(document.getElementById(i).compareDocumentPosition(l) & 4)) && !l.closest('.card');})()"));
 
+  check('settings: each maintenance result sits next to its buttons', await js(win, "!!document.querySelector('.set-maint #maintResult') && !!document.querySelector('.danger-zone #resetResult')"));
+
   // help: the questions filter and the shortcuts open their pages
   await click('[data-view=help]'); await sleep(300);
   await js(win, "(()=>{const i=document.getElementById('helpSearch'); i.value='vbs'; i.dispatchEvent(new Event('input'));})()");
