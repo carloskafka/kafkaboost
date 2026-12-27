@@ -45,14 +45,14 @@ Tick **Settings > Start with Windows** to have it start hidden at every logon. T
 (English, Português), notifications and the check interval are in **Settings** too.
 
 ## 3c. More optimizations, cleanup and updates
-- **Optimizations** lists 31 tweaks (performance, GPU, gaming, network, privacy, appearance). Each shows what it changes and its
+- **Tune > Windows tweaks** lists 31 tweaks (performance, GPU, gaming, network, privacy, appearance). Each shows what it changes and its
   risk. *Apply recommended* applies only the safe ones; *advanced* ones ask for confirmation; the two *risky* ones (Defender
   real-time protection, core isolation) need two confirmations and are never part of "recommended". Switching a tweak off restores
   the value it had before.
 - **Cleanup** measures temp files, Prefetch, Windows Update downloads, the thumbnail cache and the Recycle Bin first, and deletes
   only what you tick. Emptying the Recycle Bin cannot be undone and asks twice.
 - **Restore** shows your Windows restore points and can create one. The app makes one before your first tweak (Windows allows one per 24 hours).
-- **Counter-Strike 2** (open it from the card in *Optimizations*) has three optional parts: use the high-performance GPU for `cs2.exe` (Windows' own Graphics setting, undone with one click), a small `autoexec.cfg` (an existing one is backed up first and *Restore previous* puts it back), and launch options to copy into Steam. The page finds the game through Steam, or you pick `cs2.exe`. No FPS is promised and we did not test how any anti-cheat reacts to these settings; no game file is touched except `autoexec.cfg`.
+- **Counter-Strike 2** (open it from the card on the *Tune* overview) has three optional parts: use the high-performance GPU for `cs2.exe` (Windows' own Graphics setting, undone with one click), a small `autoexec.cfg` (an existing one is backed up first and *Restore previous* puts it back), and launch options to copy into Steam. The page finds the game through Steam, or you pick `cs2.exe`. No FPS is promised and we did not test how any anti-cheat reacts to these settings; no game file is touched except `autoexec.cfg`.
 - **Updates:** the app checks GitHub Releases (a lookup only) and shows a banner with the changelog when a newer version exists.
   Turn it off in Settings. The installed app updates itself (*Download the update*, then *Restart and update*). A copy run from a
   source folder, or the portable exe, cannot: the app says why. If the release has an installer it offers *Download and install*
@@ -70,5 +70,5 @@ press **Fix it**. VBS is only turned off again if you tick the box.
 3. Compare peak temperature, package power and throttle flags with `docs/RESULTS.md`.
 
 ## 6. Undo everything
-*Roll everything back* in the app (restores the newest `ThrottleStop.ini.bak_*`, removes the startup task; tick the box to
+*Roll back CPU tuning* in the app (restores the newest `ThrottleStop.ini.bak_*`, removes the startup task; tick the box to
 re-enable VBS too), or run `scripts\maintenance\restore_vbs.ps1`.
