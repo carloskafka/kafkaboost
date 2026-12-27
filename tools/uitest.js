@@ -262,6 +262,13 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   void recoOpen;
   check('after Apply recommended the safe recommended ones are on', await js(win, "['fast-startup-off','background-apps-off','game-dvr-off','mouse-accel-off','advertising-id-off'].every(id => document.querySelector('.tweak[data-id=' + id + '] input').checked)"));
 
+  // help: the questions filter and the shortcuts open their pages
+  await click('[data-view=help]'); await sleep(300);
+  await js(win, "(()=>{const i=document.getElementById('helpSearch'); i.value='vbs'; i.dispatchEvent(new Event('input'));})()");
+  check('searching the help narrows the questions', (await js(win, "[...document.querySelectorAll('#help .faq details')].filter((d)=>!d.hidden).length")) > 0 && (await js(win, "[...document.querySelectorAll('#help .faq details')].some((d)=>d.hidden)")));
+  await click('#help [data-go=restore]'); await sleep(400);
+  check('a help shortcut opens its page', await visible('restore'));
+
   // restore points
   await click('[data-view=restore]'); await sleep(900);
   check('restore lists the 2 demo points', (await js(win, "document.querySelectorAll('.rp-row').length")) === 2);

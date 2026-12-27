@@ -754,6 +754,16 @@
             <h1 data-i18n="help.title">Questions</h1>
             <p class="muted" data-i18n="help.intro"></p>
           </div>
+          <div class="tweaks-tools">
+            <button class="btn small" type="button" data-link="https://carloskafka.github.io/kafkaboost/about-app.html" data-i18n="help.docsSite"></button>
+            <button class="btn small ghost" type="button" data-link="https://github.com/carloskafka/kafkaboost" data-i18n="help.github"></button>
+          </div>
+        </div>
+        <input id="helpSearch" class="field" type="search" data-i18n-placeholder="help.search">
+        <div class="help-cards">
+          <button class="card help-card" type="button" data-go="health"><strong data-i18n="help.broke"></strong><span class="muted" data-i18n="help.broke.hint"></span></button>
+          <button class="card help-card" type="button" data-go="restore"><strong data-i18n="help.undo"></strong><span class="muted" data-i18n="help.undo.hint"></span></button>
+          <button class="card help-card" type="button" data-go="setup"><strong data-i18n="help.reinstall"></strong><span class="muted" data-i18n="help.reinstall.hint"></span></button>
         </div>
         <div class="card faq">
           <details><summary data-i18n="help.q1"></summary><p data-i18n="help.a1"></p></details>
@@ -761,13 +771,7 @@
           <details><summary data-i18n="help.q3"></summary><p data-i18n="help.a3"></p></details>
           <details><summary data-i18n="help.q4"></summary><p data-i18n="help.a4"></p></details>
           <details><summary data-i18n="help.q5"></summary><p data-i18n="help.a5"></p></details>
-        </div>
-        <div class="card">
-          <h2 class="h2" data-i18n="help.docs"></h2>
-          <div class="actions left">
-            <button class="btn small" type="button" data-link="https://carloskafka.github.io/kafkaboost/about-app.html" data-i18n="help.docsSite"></button>
-            <button class="btn small ghost" type="button" data-link="https://github.com/carloskafka/kafkaboost" data-i18n="help.github"></button>
-          </div>
+          <p id="helpNone" class="muted" hidden data-i18n="help.none"></p>
         </div>
       </section>
     </main>
@@ -817,6 +821,7 @@
 <script src="js/hwinfologic.js"></script>
 <script src="js/hwinfo.js"></script>
 <script src="js/settings.js"></script>
+  <script src="js/help.js"></script>
 <script src="js/updatelogic.js"></script>
   <script src="js/updates.js"></script>
   <script src="js/boot.js"></script>
