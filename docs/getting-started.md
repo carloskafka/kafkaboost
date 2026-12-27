@@ -9,7 +9,7 @@ supported: the app and the scripts refuse to apply the tuning to them.
   fetches it from <https://www.techpowerup.com/download/techpowerup-throttlestop/> (only after you agree). If you already have it, the
   zip in `Downloads` or an extracted copy in `Downloads`, `Desktop` or `Documents` is found and used in place.
 - Optional: [Node.js](https://nodejs.org) 20+ to run the app from a clone (`npm install` runs once, from `app/`).
-- Optional: HWiNFO64 (sensors only) to watch temperatures while you play. The app can get and start it for you from the Dashboard card (*Live telemetry source*), after you agree; it is proprietary freeware and is never bundled.
+- Optional: HWiNFO64 (sensors only) to watch temperatures while you play. The app can get and start it for you from the Home card (*Live telemetry source*), after you agree; it is proprietary freeware and is never bundled.
 
 ## 2. Install
 Pick one way; both call the same code (`scripts/lib/Tuning.ps1`).
@@ -17,14 +17,14 @@ Pick one way; both call the same code (`scripts/lib/Tuning.ps1`).
 | Way | How |
 |---|---|
 | One click | Double-click `install.cmd`, accept the administrator prompt, answer the VBS question. |
-| The app | Double-click `KafkaBoost.lnk` (made by `scripts\Create-Shortcut.ps1`) or `KafkaBoost.cmd` in the repo root (both ask for administrator rights; Electron installs on first run, Node.js needed), then **Optimizations > CPU thermal tuning**, step 0 to 6. On macOS/Linux use `KafkaBoost.command` (untested). |
+| The app | Double-click `KafkaBoost.lnk` (made by `scripts\Create-Shortcut.ps1`) or `KafkaBoost.cmd` in the repo root (both ask for administrator rights; Electron installs on first run, Node.js needed), then **Tune > CPU**, step 0 to 6. On macOS/Linux use `KafkaBoost.command` (untested). |
 
 The steps: detect hardware, back up `ThrottleStop.ini`, get ThrottleStop, VBS choice, apply the tuning, always-on startup, verify.
 **VBS:** the undervolt only works with virtualization-based security off, which breaks WSL2/Docker until you run
 `scripts\maintenance\restore_vbs.ps1` and reboot. Reboot once after turning it off.
 
 ## 3. Check it
-Open the app: **Dashboard** runs a read-only health check and should say *Your PC is optimized*. It also works without
+Open the app: **Home** runs a read-only health check and should say *Your PC is optimized*. It also works without
 administrator rights; only *Fix it* and the wizard need them. Below the verdict you get live CPU temperature, clock and power (read from
 HWiNFO about every 2 s while the screen is open, with the time of the last read), cards for your processor, graphics, memory, disks and
 system, an optimization level with its formula, and **Apply recommended**. The live values need HWiNFO's shared memory, and HWiNFO runs
@@ -60,11 +60,11 @@ Tick **Settings > Start with Windows** to have it start hidden at every logon. T
   SmartScreen may warn because the installer is not code-signed). That makes a separate installed copy and leaves the clone folder
   alone; to update a clone, run `git pull` in the repository folder.
 ## 4. After a Windows update
-Open **Dashboard** again. If it is amber or red, read the list (a Windows update can reset settings or switch VBS back on) and
+Open **Home** again. If it is amber or red, read the list (a Windows update can reset settings or switch VBS back on) and
 press **Fix it**. VBS is only turned off again if you tick the box.
 
 ## 5. Watch the temperatures (optional)
-1. (The Dashboard card does this for you.) Put `config\HWiNFO64.INI` next to `HWiNFO64.exe` (it sets `SensorsOnly=1` and `SensorsSM=1`) and start HWiNFO **without
+1. (The Home card does this for you.) Put `config\HWiNFO64.INI` next to `HWiNFO64.exe` (it sets `SensorsOnly=1` and `SensorsSM=1`) and start HWiNFO **without
    command-line arguments**.
 2. `powershell -File scripts\monitoring\hwinfo_logger.ps1 -Minutes 20` writes `logs\hwinfo_log.csv` while you play.
 3. Compare peak temperature, package power and throttle flags with `docs/RESULTS.md`.
