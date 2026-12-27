@@ -479,3 +479,10 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 .set-maint { margin-top: 10px; }
 .set-maint > summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
 .danger-zone { border-color: rgba(255,107,129,.4); }
+
+/* ---- Help ---- */
+#helpSearch { width: 100%; margin-bottom: 12px; }
+.help-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.help-card { display: flex; flex-direction: column; gap: 4px; text-align: left; color: inherit; font: inherit; cursor: pointer; margin: 0; }
+.help-card:hover, .help-card:focus-visible { border-color: var(--accent); }
+.help-card .muted { margin: 0; font-size: 12.5px; }
