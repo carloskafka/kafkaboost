@@ -74,3 +74,12 @@ test('every group, sensor type and sensor message used by the Sensors screen is 
     for (const code of ['installed', 'missing', 'getNeedsAdmin', 'hashMismatch', 'getFailed', 'loadFailed', 'empty', 'needsAdmin', 'noCpuTemp', 'ok']) assert.ok(dicts[lang][`msg.sensors.${code}`], `${lang} msg.sensors.${code}`);
   }
 });
+
+test('a card leads with the package and core readings, never the bus speed', () => {
+  const s = (name, type) => ({ name, type, value: 1 });
+  const cpu = [s('CPU Core #1', 'Temperature'), s('CPU Package', 'Temperature'), s('CPU Cores', 'Power'), s('CPU Package', 'Power'),
+    s('Bus Speed', 'Clock'), s('E-Core #1', 'Clock'), s('P-Core #1', 'Clock'), s('CPU Core Max', 'Load'), s('CPU Total', 'Load')];
+  assert.deepEqual(L.headline(cpu).map((x) => x.name), ['CPU Package', 'CPU Package', 'P-Core #1', 'CPU Total']);
+  assert.deepEqual(L.headline([s('CPU Fan', 'Fan'), s('GPU Fan', 'Fan')]).map((x) => x.name), ['CPU Fan', 'GPU Fan']);
+  assert.deepEqual(L.headline([]), []);
+});

@@ -83,6 +83,22 @@
     return [...known, ...other].map((type) => ({ type, sensors: by.get(type) }));
   }
 
+  // The few numbers shown on a part's card. The reader gives sensors in no promised order (a CPU lists the bus speed among its
+  // clocks), so each kind picks by name and only then takes the first. A part with a single kind shows up to four of it.
+  const HEADLINE = [
+    ['Temperature', [/package/i, /^gpu core$/i, /core max/i]], ['Power', [/package/i]], ['Clock', [/p-?core/i, /^cpu core/i, /^gpu core$/i]],
+    ['Load', [/total/i, /^gpu core$/i]], ['Fan', []], ['Data', [/used/i]], ['Level', []]
+  ];
+  function headline(sensors) {
+    const picked = [];
+    for (const [type, names] of HEADLINE) {
+      const of = (sensors || []).filter((s) => s.type === type && !/bus/i.test(s.name));
+      const best = names.map((re) => of.find((s) => re.test(s.name))).find(Boolean) || of[0];
+      if (best) picked.push(best);
+    }
+    return (picked.length === 1 ? sensors.filter((s) => s.type === picked[0].type) : picked).slice(0, 4);
+  }
+
   // The hottest temperature in a snapshot, or null.
   function hottest(snapshot) {
     let best = null;
@@ -92,5 +108,5 @@
     return best;
   }
 
-  return { TEMP_WARM, TEMP_HOT, REFRESH_MS, GROUP_ORDER, tempLevel, formatValue, sanitizeSnapshot, sensorsByType, hottest };
+  return { TEMP_WARM, TEMP_HOT, REFRESH_MS, GROUP_ORDER, tempLevel, formatValue, sanitizeSnapshot, sensorsByType, headline, hottest };
 });

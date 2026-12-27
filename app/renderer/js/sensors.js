@@ -18,13 +18,6 @@
   let expanded = new Set();                           // hardware keys with "Show all" on
   const opened = new Set();                           // hardware keys with "All readings" open
   let heads = new Map();                              // key -> big numbers of the summary
-  const HEADLINE = ['Temperature', 'Power', 'Clock', 'Load', 'Fan', 'Data', 'Level'];
-
-  // up to four numbers per part: one of each kind that matters; a part that only has fans shows its fans
-  function headline(types) {
-    const picked = HEADLINE.map((n) => types.find((ty) => ty.type === n)).filter(Boolean).map((ty) => ty.all[0]).slice(0, 4);
-    return picked.length === 1 ? types.find((ty) => ty.all[0] === picked[0]).all.slice(0, 4) : picked;
-  }
   let sig = '', cells = new Map();                    // structure signature of what is drawn, and key -> value cells for in-place updates
 
   const tr = (key, fallback) => (KB.dict[key] ?? KB.fallback[key]) !== undefined ? t(key) : fallback;
@@ -174,7 +167,9 @@
       const card = el('article', 'card sensor-card'); card.dataset.hw = p.hk;
       const head = el('div', 'sensor-head'); head.append(el('h3', '', p.h.name)); card.append(head);
       const big = el('div', 'shl-row');
-      for (const s of headline(p.types)) { const d = el('div', 'shl'); const v = el('b', ''); d.append(el('span', 'muted', s.name), v); big.append(d); heads.set(s.key, v); }
+      const top = L.headline(p.h.sensors);
+      const mixed = new Set(top.map((s) => s.type)).size === top.length;      // one of each kind: label by kind; else by sensor name
+      for (const s of top) { const d = el('div', 'shl'); const v = el('b', ''); d.title = s.name; d.append(el('span', 'muted', mixed ? typeLabel(s.type) : s.name), v); big.append(d); heads.set(s.key, v); }
       card.append(big);
       const all = el('details', 'sensor-all'); all.open = opened.has(p.hk);
       all.addEventListener('toggle', () => { if (all.open) opened.add(p.hk); else opened.delete(p.hk); });
@@ -184,7 +179,7 @@
         all.append(el('div', 'sensor-type', typeLabel(ty.type)));
         for (const s of ty.shown) { const row = el('div', 'srow'); row.dataset.type = s.type; cellsFor(s, row); all.append(row); fill(s); }
       }
-      headline(p.types).forEach(fill);
+      L.headline(p.h.sensors).forEach(fill);
       if (p.long) {
         const total = p.types.reduce((n, ty) => n + ty.all.length, 0);
         const b = el('button', 'btn small', p.open ? t('sensors.less') : t('sensors.more', { count: total })); b.type = 'button';
