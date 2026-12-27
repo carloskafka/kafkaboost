@@ -75,6 +75,6 @@ Carried over from the original review plan, because they are still the right way
    last change. A brief 90-93 C peak is fine; repeated thermal-throttle periods during the game segment are a failed result.
 5. **Keep a change only if** two matched runs show no new WHEA/instability, less sustained throttling, no clock collapse at the
    stutter points, and stable or better frametimes (no more than 3 % regression in median 1 % lows).
-6. **Rollback:** revert only the last change through the ThrottleStop UI, or run the app's *Roll everything back* (restores the
+6. **Rollback:** revert only the last change through the ThrottleStop UI, or run the app's *Roll back CPU tuning* (restores the
    newest `ThrottleStop.ini.bak_*`, removes the task). For undervolt instability go to offsets of zero rather than back to the
    old aggressive INI (about -140 mV).

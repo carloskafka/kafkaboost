@@ -258,7 +258,7 @@ function Start-HwinfoApp($Config, [switch]$UpdateIni, [string[]]$SearchRoots) {
     if (@(Select-HwinfoOwnProcesses $procs $res.exe).Count) { return [pscustomobject]@{ ok = $true; code = 'msg.hwinfo.alreadyRunning'; message = 'HWiNFO is already running.'; data = @{ dir = $res.dir } } }
     if ($procs.Count) { return [pscustomobject]@{ ok = $true; code = 'msg.hwinfo.otherRunning'; message = 'Another HWiNFO64 is already running; a second copy was not started.'; data = @{ dir = $res.dir } } }
     $ini = Initialize-HwinfoIni $res.dir $script:HwinfoTemplatePath -UpdateExisting:$UpdateIni
-    if ($ini.action -eq 'needsSharedMemory') { return [pscustomobject]@{ ok = $false; code = 'msg.hwinfo.iniNoSharedMemory'; message = 'Your HWiNFO64.INI does not have SensorsSM=1, so the Dashboard cannot read it.'; data = @{ dir = $res.dir; ini = $ini.action } } }
+    if ($ini.action -eq 'needsSharedMemory') { return [pscustomobject]@{ ok = $false; code = 'msg.hwinfo.iniNoSharedMemory'; message = 'Your HWiNFO64.INI does not have SensorsSM=1, so Home cannot read it.'; data = @{ dir = $res.dir; ini = $ini.action } } }
     if ($script:HwinfoStarter) { & $script:HwinfoStarter $res.exe $res.dir } else { Start-Process -FilePath $res.exe -WorkingDirectory $res.dir }
     return [pscustomobject]@{ ok = $true; code = 'msg.hwinfo.started'; message = 'HWiNFO started (sensors only).'; data = @{ dir = $res.dir; ini = $ini.action; backup = $ini.backup; source = $res.source } }
 }
