@@ -90,7 +90,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   await setVal('langSel', 'pt-BR'); await sleep(700);
   check('language: Portuguese saved', settings.get().language === 'pt-BR');
   check('language: sidebar is translated', (await q('[data-view=health] span[data-i18n]')) === 'Início', await q('[data-view=health] span[data-i18n]'));
-  check('language: Settings page is translated', (await q('#settings h1')) === 'Preferências', await q('#settings h1'));
+  check('language: Settings page is translated', (await q('#settings h1')) === 'Configurações', await q('#settings h1'));
   await setVal('langSel', 'en'); await sleep(700);
   check('language: back to English', (await q('[data-view=health] span[data-i18n]')) === 'Home');
 

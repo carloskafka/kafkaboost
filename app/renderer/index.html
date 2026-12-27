@@ -654,7 +654,7 @@
         </div>
 
         <div class="card">
-          <h2 class="h2" data-i18n="settings.appearance"></h2>
+          <h2 class="h2" data-i18n="settings.general"></h2>
           <div class="row">
             <div class="row-text"><div class="row-title" data-i18n="settings.theme"></div></div>
             <div class="segmented" id="themeSeg" role="radiogroup" aria-label="Theme">
@@ -687,13 +687,18 @@
             <div class="row-text"><label class="row-title" for="sStartHwinfo" data-i18n="settings.startHwinfo"></label><div class="row-hint" data-i18n="settings.startHwinfo.hint"></div></div>
             <label class="switch"><input type="checkbox" id="sStartHwinfo"><span class="slider"></span></label>
           </div>
-          <div class="row" id="sAutoRecordRow">
-            <div class="row-text"><label class="row-title" for="sAutoRecord" data-i18n="settings.autoRecord"></label><div class="row-hint" data-i18n="settings.autoRecord.hint"></div></div>
-            <label class="switch"><input type="checkbox" id="sAutoRecord"><span class="slider"></span></label>
-          </div>
+          <div id="autostartResult" class="result" hidden></div>
+        </div>
+
+        <div class="card">
+          <h2 class="h2" data-i18n="settings.running"></h2>
           <div class="row">
             <div class="row-text"><label class="row-title" for="sCloseToTray" data-i18n="settings.closeToTray"></label></div>
             <label class="switch"><input type="checkbox" id="sCloseToTray"><span class="slider"></span></label>
+          </div>
+          <div class="row" id="sAutoRecordRow">
+            <div class="row-text"><label class="row-title" for="sAutoRecord" data-i18n="settings.autoRecord"></label><div class="row-hint" data-i18n="settings.autoRecord.hint"></div></div>
+            <label class="switch"><input type="checkbox" id="sAutoRecord"><span class="slider"></span></label>
           </div>
           <div class="row">
             <div class="row-text"><label class="row-title" for="sNotifications" data-i18n="settings.notifications"></label></div>
@@ -702,15 +707,6 @@
           <div class="row">
             <div class="row-text"><label class="row-title" for="sInterval" data-i18n="settings.interval"></label></div>
             <div class="inline"><input class="field narrow" id="sInterval" type="number" min="5" max="1440" step="5"><span class="muted" data-i18n="settings.interval.unit"></span></div>
-          </div>
-          <div id="autostartResult" class="result" hidden></div>
-        </div>
-
-        <div class="card" id="thermalCard">
-          <h2 class="h2" data-i18n="settings.thermal"></h2>
-          <div class="row stack">
-            <div class="row-text"><label class="row-title" for="sInstallDir" data-i18n="settings.installDir"></label><div class="row-hint" data-i18n="settings.installDir.hint"></div></div>
-            <div class="inline wide"><input class="field grow" id="sInstallDir" type="text" spellcheck="false" placeholder="C:\Tools\ThrottleStop"><button id="browseDir" class="btn small" type="button">…</button></div>
           </div>
         </div>
 
@@ -726,14 +722,23 @@
           </div>
           <div id="updateResult" class="result" hidden></div>
           <div id="updatePanel" class="upd" hidden></div>
+          <div class="row stack" id="thermalCard">
+            <div class="row-text"><label class="row-title" for="sInstallDir" data-i18n="settings.installDir"></label><div class="row-hint" data-i18n="settings.installDir.hint"></div></div>
+            <div class="inline wide"><input class="field grow" id="sInstallDir" type="text" spellcheck="false" placeholder="C:\Tools\ThrottleStop"><button id="browseDir" class="btn small" type="button">…</button></div>
+          </div>
+          <details class="set-maint">
+            <summary data-i18n="settings.maintenance"></summary>
+            <div class="btn-row">
+              <button id="mLogs" class="btn small" type="button" data-i18n="settings.openLogs"></button>
+              <button id="mBackups" class="btn small" type="button" data-i18n="settings.openBackups"></button>
+              <button id="mCache" class="btn small" type="button" data-i18n="settings.clearCache"></button>
+            </div>
+          </details>
         </div>
 
-        <div class="card">
-          <h2 class="h2" data-i18n="settings.maintenance"></h2>
+        <div class="card danger-zone">
+          <h2 class="h2" data-i18n="settings.danger"></h2>
           <div class="btn-row">
-            <button id="mLogs" class="btn small" type="button" data-i18n="settings.openLogs"></button>
-            <button id="mBackups" class="btn small" type="button" data-i18n="settings.openBackups"></button>
-            <button id="mCache" class="btn small" type="button" data-i18n="settings.clearCache"></button>
             <button id="mDelBackups" class="btn small" type="button" data-i18n="settings.deleteBackups"></button>
             <button id="mReset" class="btn small danger" type="button" data-i18n="settings.reset"></button>
           </div>

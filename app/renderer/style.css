@@ -474,3 +474,8 @@ code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--pane
 .rollback-vbs .muted { margin: 0; }
 .rollback-btn { color: var(--bad); border-color: rgba(255,107,129,.5); }
 .rollback-scope { margin: 10px 0 0; font-size: 12.5px; }
+
+/* ---- Settings ---- */
+.set-maint { margin-top: 10px; }
+.set-maint > summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
+.danger-zone { border-color: rgba(255,107,129,.4); }
