@@ -50,6 +50,8 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     check('the RAMMap page is Windows only too', await visible('windowsOnly') && !(await visible('rammap')));
     await js(win, "KB.showView('gpu')"); await sleep(300);
     check('the GPU undervolt page is Windows only too', await visible('windowsOnly') && !(await visible('gpu')));
+    await js(win, "KB.showView('fpscap')"); await sleep(300);
+    check('S7 the Frame caps page is Windows only too', await visible('windowsOnly') && !(await visible('fpscap')));
     await js(win, "KB.showView('memory')"); await sleep(300);
     check('the Memory page is Windows only too', await visible('windowsOnly') && !(await visible('memory')));
     await click('[data-view=settings]'); await sleep(400);
@@ -705,6 +707,33 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     await click('[data-view=optimizations]'); await sleep(400);
     await js(win, "window.kb.apps.uninstall({ appId: 'msi-afterburner' })");
     demo.resetGpu();
+  }
+
+  // ---- Frame caps: manual NVIDIA steps ------------------------------------------------------------------------------
+  {
+    const stepText = () => q('#fpsNvStepCap');
+    const typeCap = (v) => js(win, `(()=>{const e=document.getElementById('fpsNvCap');if(!e)return;e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+    const settingsBefore = JSON.stringify(settings.get());
+    await click('[data-view=optimizations]'); await sleep(400);
+    await js(win, "document.querySelector('.tab[data-view=fpscap]')?.click()"); await sleep(400);
+    check('S7 the Frame caps tab opens its page', await visible('fpscap') && (await q('#fpscap h1')) === 'Frame caps', await q('#fpscap h1'));
+    const steps = (await q('#fpsNvSteps')) || '';
+    check('S7 the NVIDIA steps name the per-program path', ['NVIDIA app', 'Graphics', 'Program Settings', 'Max Frame Rate'].every((s) => steps.includes(s)), steps);
+    check('S7 the suggested value is 146, in the input and in the step', (await js(win, "document.getElementById('fpsNvCap')?.value")) === '146' && ((await stepText()) || '').includes('146'), await stepText());
+    await typeCap('120'); await sleep(100);
+    check('S7 editing the value updates the step text', ((await stepText()) || '').includes('120') && !(await stepText()).includes('146'), await stepText());
+    const bad = [];
+    for (const v of ['', '0', '-5', '12.5']) { await typeCap(v); await sleep(100); if (!((await stepText()) || '').includes('146')) bad.push(v); }
+    check('S7 an empty or invalid value falls back to the suggested 146', bad.length === 0, bad.join('|'));
+    const page = (await q('#fpscap')) || '';
+    check('S7 the page says it is manual and never claims the cap was set or checked', page.includes('by hand') && !/RivaTuner|anti-cheat|\bFPS\b|\bverified\b|\bchecked\b|cap is set/i.test(page), page);
+    check('S7 the value is not saved', JSON.stringify(settings.get()) === settingsBefore);
+    await typeCap('90');
+    const language = settings.get().language;
+    await click('[data-view=settings]'); await sleep(300); await setVal('langSel', 'pt-BR'); await sleep(700);
+    await js(win, "KB.showView('fpscap')"); await sleep(400);
+    check('S7 the page is translated to Portuguese and keeps the typed value', (await q('#fpscap h1')) === 'Limites de quadros' && ((await q('#fpsNvSteps')) || '').includes('app NVIDIA') && ((await stepText()) || '').includes('90'), await stepText());
+    await click('[data-view=settings]'); await sleep(300); await setVal('langSel', language); await sleep(700);
   }
 
   function finish() {

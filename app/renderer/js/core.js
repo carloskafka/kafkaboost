@@ -85,14 +85,14 @@
   // ---- navigation -----------------------------------------------------------------------------------------------
   // Side menu: seven groups, each with its pages as tabs. The first page of a group is where its menu button goes.
   const GROUPS = {
-    home: ['health', 'analysis'], tune: ['optimizations', 'wizard', 'gpu', 'tweaks', 'cs2'], monitor: ['sensors', 'memory', 'insights'],
+    home: ['health', 'analysis'], tune: ['optimizations', 'wizard', 'gpu', 'tweaks', 'cs2', 'fpscap'], monitor: ['sensors', 'memory', 'insights'],
     maintain: ['cleanup', 'apps'], backup: ['setup', 'restore'], settings: ['settings'], help: ['help']
   };
   const TAB_OF = { rammap: 'memory', finish: 'wizard' };   // pages without a tab of their own light up this one
   // Which feature switch (info.features) a page without one of its own follows.
-  const NAV_OF = { tweaks: 'optimizations', wizard: 'optimizations', finish: 'optimizations', cs2: 'optimizations', rammap: 'optimizations', gpu: 'optimizations', setup: 'optimizations' };
-  const WINDOWS_ONLY = ['optimizations', 'tweaks', 'cleanup', 'restore', 'sensors', 'insights', 'wizard', 'finish', 'cs2', 'rammap', 'gpu', 'setup', 'memory'];
-  const ALL_VIEWS = ['health', 'analysis', 'optimizations', 'tweaks', 'tweaks', 'cleanup', 'wizard', 'finish', 'restore', 'sensors', 'insights', 'cs2', 'rammap', 'gpu', 'setup', 'memory', 'apps', 'settings', 'help'];
+  const NAV_OF = { tweaks: 'optimizations', wizard: 'optimizations', finish: 'optimizations', cs2: 'optimizations', rammap: 'optimizations', gpu: 'optimizations', setup: 'optimizations', fpscap: 'optimizations' };
+  const WINDOWS_ONLY = ['optimizations', 'tweaks', 'cleanup', 'restore', 'sensors', 'insights', 'wizard', 'finish', 'cs2', 'rammap', 'gpu', 'setup', 'memory', 'fpscap'];
+  const ALL_VIEWS = ['health', 'analysis', 'optimizations', 'tweaks', 'tweaks', 'cleanup', 'wizard', 'finish', 'restore', 'sensors', 'insights', 'cs2', 'rammap', 'gpu', 'setup', 'memory', 'fpscap', 'apps', 'settings', 'help'];
 
   // The page a side-menu button opens: the first one of its group that works on this OS.
   KB.groupHome = (group) => GROUPS[group].find((v) => KB.featureOn(v)) || GROUPS[group][0];
