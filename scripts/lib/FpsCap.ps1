@@ -483,7 +483,7 @@ function Test-FpsExcludedApp($Config, [string]$AppId, [string]$Name) {
 function Get-FpsSteamApps($Config) {
     foreach ($library in Get-SteamLibraries @(& $script:FpsSteamRoots)) {
         foreach ($file in Get-ChildItem -Path (Join-Path $library 'steamapps\appmanifest_*.acf') -File -ErrorAction SilentlyContinue) {
-            $manifest = [IO.File]::ReadAllText($file.FullName)
+            try { $manifest = [IO.File]::ReadAllText($file.FullName) } catch { Write-Verbose $_.Exception.Message; continue }   # Steam rewrites them
             $dir = [regex]::Match($manifest, '"installdir"\s+"([^"]*)"').Groups[1].Value
             if (-not $dir -or $dir -match '[\\/:]|^\.') { continue }
             $name = [regex]::Match($manifest, '"name"\s+"([^"]*)"').Groups[1].Value
@@ -527,7 +527,9 @@ function Get-FpsOwned($Config) {
     $owner = Read-FpsJson (Get-FpsOwnerPath)
     if (-not $owner) { return }
     $exe = Get-FpsExePath $Config
-    Get-FpsRunning $Config | Where-Object { $_.Id -eq $owner.id -and $_.Path -eq $exe -and $_.StartTime.ToFileTimeUtc() -eq $owner.start }
+    $sameId = @(Get-FpsRunning $Config | Where-Object { $_.Id -eq $owner.id })
+    if (@($sameId | Where-Object { -not $_.Path -or -not $_.StartTime }).Count) { throw 'The RivaTuner process cannot be read.' }
+    $sameId | Where-Object { $_.Path -eq $exe -and $_.StartTime.ToFileTimeUtc() -eq $owner.start }
 }
 
 function Stop-FpsOwned($Config) {
@@ -620,12 +622,17 @@ function Close-FpsForGame($Config, $Watch, [string]$Exe) {
 function Update-FpsCaps($Config, $State, $Watch, $Processes) {
     $names = @($Processes | ForEach-Object { $_.Name })
     $running = @()
+    $Watch.unreadable = @()
     foreach ($game in @($State.games | Where-Object { Test-FpsCappedClass $_.class })) {
         $started = $names -contains $game.exe
         if ($started) { $running += $game.exe }
         if ($Watch.checked -and -not ($started -and $Watch.running -notcontains $game.exe)) { continue }
         $denial = Get-FpsCapDenial $Config $game.exe $game.path
         if (-not $denial) { continue }
+        if ($denial -eq 'unreadable') {   # may pass: the class stays, and the next check looks again
+            if ($started) { $Watch.unreadable += $game.exe; $running = @($running | Where-Object { $_ -ne $game.exe }) }
+            continue
+        }
         $wasRunning = [bool]@(Get-FpsRunning $Config).Count
         Disable-FpsCap $Config $State $game $denial
         Send-FpsEvent $Watch 'antiCheat' @{ exe = $game.exe; reason = $denial }
@@ -646,16 +653,26 @@ function Restore-FpsRunning($Config, $Watch) {
     Send-FpsEvent $Watch $(if ($Watch.competitive) { 'rtssReturned' } else { 'started' })
 }
 
+function Get-FpsPlayed($Watch, $Processes) { @($Processes | Where-Object { $Watch.competitors -contains $_.Name }) }
+
 function Invoke-FpsTick($Config, $State, $Watch, $Processes) {
-    $State = Update-FpsCaps $Config $State $Watch $Processes
+    # known before anything can fail, and closed for before the slow checks
+    $Watch.competitors = @(Get-FpsCompetitive $Config $State)
+    $playing = Get-FpsPlayed $Watch $Processes
+    if (-not $playing) {
+        $State = Update-FpsCaps $Config $State $Watch $Processes
+        $Watch.competitors = @(Get-FpsCompetitive $Config $State) + $Watch.unreadable
+        $playing = Get-FpsPlayed $Watch $Processes
+    }
     Send-FpsUnknown $Config $State $Watch $Processes
-    $competitive = @(Get-FpsCompetitive $Config $State)
-    $Watch.competitors = $competitive
-    $playing = @($Processes | Where-Object { $competitive -contains $_.Name })
-    if ($playing.Count) { Close-FpsForGame $Config $Watch $playing[0].Name; return }
+    if ($playing) { Close-FpsForGame $Config $Watch $playing[0].Name; return }
     $differing = Get-FpsDiffering $Config $State $Processes
     Send-FpsDiffering $Watch $differing.all
-    if (-not $differing.blocking.Count -and -not $Watch.startFailed -and -not @(Get-FpsRunning $Config).Count) { Restore-FpsRunning $Config $Watch }
+    if (-not $differing.blocking.Count -and -not $Watch.startFailed -and -not @(Get-FpsRunning $Config).Count) {
+        $late = Get-FpsPlayed $Watch @(& $script:FpsProcesses)   # a game may have started while this check waited and read
+        if ($late) { Close-FpsForGame $Config $Watch $late[0].Name; return }
+        Restore-FpsRunning $Config $Watch
+    }
     $Watch.competitive = $false
     $Watch.closeFailed = $false
 }
@@ -673,6 +690,7 @@ function New-FpsWatch($Config, [scriptblock]$OnEvent) {
         checked     = $false
         running     = @()
         competitors = @($Config.competitive)
+        unreadable  = @()
     }
 }
 
@@ -689,11 +707,12 @@ function Step-FpsWatch($Config, $Watch, [string]$StopFile, [int]$ParentPid) {
     }
 }
 
-function Test-FpsPlaying($Watch) { [bool]@(& $script:FpsProcesses | Where-Object { $Watch.competitors -contains $_.Name }).Count }
+function Test-FpsPlaying($Watch) { [bool](Get-FpsPlayed $Watch @(& $script:FpsProcesses)) }
 
 # a record a killed watch left behind that no longer points to a running RivaTuner is dropped
 function Repair-FpsOwner($Config) {
-    try { if (@(Get-FpsOwned $Config).Count) { return } } catch { Write-Verbose $_.Exception.Message }
+    try { if (@(Get-FpsOwned $Config).Count) { return } }
+    catch { if ($_.Exception.Data['code'] -ne 'msg.fpscap.badState') { return } }   # only a record that says nothing is dropped unread
     Remove-Item -LiteralPath (Get-FpsOwnerPath) -ErrorAction SilentlyContinue
 }
 

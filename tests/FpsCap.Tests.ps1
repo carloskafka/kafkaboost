@@ -364,6 +364,75 @@ Describe 'Auto FPS cap' {
         Assert-Equal @($script:Events | Where-Object { $_.event -eq 'unknown' }).Count 0 'not asked'
     }
 
+    It 'MVP1-W93 closes for a game marked anti-cheat even when the check of the marked games fails' {
+        $null = Invoke-FpsEnable
+        $null = Set-FpsGame -Exe 'guarded.exe' -Class 'anticheat'
+        function Update-FpsCaps { throw 'boom' }
+        [void]$script:Running.Add((New-Rtss))
+        Start-Playing 'guarded.exe'
+        $null = Invoke-Watch
+        Assert-Equal (Get-Count 'stop 500') 1 'closed'
+    }
+
+    It 'MVP1-W94 does not start RivaTuner for a game that opened while the watch waited for the lock' {
+        $null = Invoke-FpsEnable
+        $script:Locks = 0
+        $script:FpsExclusive = { param($body) if (++$script:Locks -eq 2) { Start-Playing 'cs2.exe' }; & $body }
+        $null = Invoke-Watch
+        Assert-Equal (Get-Count 'start') 0 'not started'
+    }
+
+    It 'MVP1-W95 closes for a competitive game before the marked games are checked' {
+        $null = Invoke-FpsEnable
+        $null = Set-Marked 'Witcher' 'witcher3.exe'
+        function Get-FpsCapDenial { [void]$script:Calls.Add('check') }
+        [void]$script:Running.Add((New-Rtss))
+        Start-Playing 'cs2.exe'
+        $null = Invoke-Watch
+        Assert-Equal (Get-Count 'stop 500') 1 'closed'
+        Assert-Equal (Get-Count 'check') 0 'no scan first'
+    }
+
+    It 'MVP1-W96 skips a Steam manifest it cannot read' {
+        $null = Invoke-FpsEnable
+        $null = Add-SteamGame 'Busy' @('busy.exe') 7
+        $null = Add-SteamGame 'Free' @('free.exe') 8
+        $lock = [IO.File]::Open((Join-Path $script:Steam 'steamapps\appmanifest_7.acf'), 'Open', 'Read', 'None')
+        try { $watch = Invoke-Watch; $scan = Get-FpsGames } finally { $lock.Dispose() }
+        Assert-Equal $watch.ok $true 'watch'
+        Assert-Equal ((@($scan.data.games) | ForEach-Object { $_.name }) -join ',') 'Free Name' 'scan'
+    }
+
+    It 'MVP1-W97 keeps the ownership record while the process cannot be read' {
+        $null = Invoke-FpsEnable
+        Start-FpsRtss $script:Cfg
+        $record = Join-Path $script:FpsDataDir 'rtss.json'
+        $script:Running[0].StartTime = $null
+        Repair-FpsOwner $script:Cfg
+        Assert-Equal (Test-Path $record) $true 'no start time'
+        $script:Running[0].Path = $null
+        Repair-FpsOwner $script:Cfg
+        Assert-Equal (Test-Path $record) $true 'no path'
+        $script:FpsProcesses = { throw 'busy' }
+        Repair-FpsOwner $script:Cfg
+        Assert-Equal (Test-Path $record) $true 'no process list'
+        $script:FpsProcesses = { $script:Running.ToArray() }
+        $script:Running.Clear()
+        Repair-FpsOwner $script:Cfg
+        Assert-Equal (Test-Path $record) $false 'gone'
+    }
+
+    It 'MVP1-W98 keeps the class of a game it cannot read for a moment and keeps RivaTuner out meanwhile' {
+        $null = Invoke-FpsEnable
+        $null = Set-Marked 'Witcher' 'witcher3.exe'
+        $script:Unreadable = $false
+        function Get-FpsCapDenial { if ($script:Unreadable) { 'unreadable' } }
+        $null = Invoke-Watch @( { $script:Unreadable = $true; Start-Playing 'witcher3.exe' }, { $script:Unreadable = $false })
+        Assert-Equal (Get-Value 'witcher3.exe.cfg' 'Hooking' 'EnableHooking') '1' 'cap kept'
+        Assert-Equal (Get-FpsSaved).games[0].class 'offline' 'class kept'
+        Assert-Equal (Get-EventNames) 'started,competitive,stopped,rtssReturned,stopped' 'events'
+    }
+
     It 'MVP1-W10 reports a failed start once and does not retry' {
         $null = Invoke-FpsEnable
         $script:FpsStart = { param($exe) [void]$script:Calls.Add('start'); throw 'blocked' }
@@ -491,6 +560,16 @@ Describe 'Auto FPS cap' {
         $null = Invoke-Watch @({ [IO.File]::WriteAllBytes((Join-Path $script:ProfileDir 'cs2.exe.cfg'), $script:Ours) })
         $differs = @($script:Events | Where-Object { $_.event -eq 'differs' })
         Assert-Equal (($differs | ForEach-Object { $_.files }) -join '|') 'cs2.exe.cfg|' 'raised then cleared'
+    }
+
+    It 'MVP1-F25 keeps games whose name only starts with Proton' {
+        $id = 10
+        foreach ($name in 'Proton Pulse', 'Proton 9.0', 'Proton Hotfix', 'Proton Experimental') {
+            $null = Add-SteamGame $name @('a.exe') $id
+            Set-Content (Join-Path $script:Steam "steamapps\appmanifest_$id.acf") "`"AppState`"`n{`n`t`"appid`"`t`t`"$id`"`n`t`"name`"`t`t`"$name`"`n`t`"installdir`"`t`t`"$name`"`n}" -Encoding ASCII
+            $id++
+        }
+        Assert-Equal ((@((Get-FpsGames).data.games) | ForEach-Object { $_.name }) -join ',') 'Proton Pulse' 'games'
     }
 
     It 'MVP1-F23 finds the exe of an Unreal style Steam game' {
