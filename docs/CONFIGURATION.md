@@ -265,7 +265,7 @@ Steam is only read (`HKCU\Software\Valve\Steam`, `libraryfolders.vdf`, `appmanif
 
 A missing profile is created from `ProfileTemplates\<exe>.cfg`, or from `ProfileTemplates\Global`. The other lines of an existing profile are kept. The bytes before and after each write, and the marked games, are stored in `%ProgramData%\LegionTuningFps\state.json` (Administrators only). Undo writes the old bytes back and deletes only the profiles KafkaBoost created; a profile edited after our write is not replaced without your agreement.
 
-Keys of the config file: `cap`; `folder`, `exe`, `profileDir`, `templateDir`, `globalProfile` (RivaTuner layout); `competitive` (never capped); `antiCheatMarkers` (a match in the game folder means never); `denied` (names too generic for a profile); `ignore` (helper programs left out of the game list).
+Keys of the config file: `cap`; `folder`, `exe`, `profileDir`, `templateDir`, `globalProfile` (RivaTuner layout); `competitive` (never capped); `antiCheatMarkers` (a match in the game folder, or directly in a folder above it, means never); `denied` (names too generic for a profile); `ignore` (helper programs left out of the game list).
 
 ## App settings (`userData/settings.json`)
 `theme` (system|dark|light), `language` (auto|en|pt-BR), `closeToTray`, `startHidden`, `startHwinfoWithApp` (default off: start an installed HWiNFO once after the app starts, only if it is not running, the app is elevated and its INI already has `SensorsSM=1`; never edits the INI, no arguments), `notifications`, `checkIntervalMin` (5-1440),

@@ -433,4 +433,113 @@ Describe 'Auto FPS cap' {
         Assert-Equal $script:Tick 3 'kept checking'
         Assert-Equal (Get-EventNames) 'competitive,closeFailed' 'once'
     }
+
+    It 'MVP1-F21 finds anti-cheat up to the game root of a non-Steam game, not in a neighbour' {
+        $null = Invoke-FpsEnable
+        $games = Join-Path (Split-Path -Parent $script:Steam) 'Games'
+        foreach ($file in 'X\Binaries\Win64\x.exe', 'X\EasyAntiCheat\eac.dll', 'Z\Project\Binaries\Win64\z.exe', 'Z\BattlEye\be.dll', 'Y\y.exe', 'Other\EasyAntiCheat\eac.dll') {
+            $path = Join-Path $games $file
+            New-Item -ItemType Directory -Force (Split-Path -Parent $path) | Out-Null
+            Set-Content $path 'fake' -Encoding ASCII
+        }
+        Assert-Equal (Set-FpsGame -Exe 'x.exe' -Path (Join-Path $games 'X\Binaries\Win64\x.exe') -Class 'offline').code 'msg.fpscap.antiCheat' 'beside Binaries'
+        Assert-Equal (Set-FpsGame -Exe 'z.exe' -Path (Join-Path $games 'Z\Project\Binaries\Win64\z.exe') -Class 'offline').code 'msg.fpscap.antiCheat' 'above the project'
+        Assert-Equal (Set-FpsGame -Exe 'y.exe' -Path (Join-Path $games 'Y\y.exe') -Class 'offline').code 'msg.fpscap.marked' 'a neighbour game'
+    }
+
+    It 'MVP1-F22 marking again with anti-cheat present leaves no hooking profile' {
+        $null = Invoke-FpsEnable
+        $null = Set-Marked 'Witcher' 'witcher3.exe'
+        $null = Add-SteamGame 'Witcher' @('EasyAntiCheat\eac.dll')
+        Assert-Equal (Set-Marked 'Witcher' 'witcher3.exe').code 'msg.fpscap.antiCheat' 'refused'
+        Assert-Equal (Get-Value 'witcher3.exe.cfg' 'Hooking' 'EnableHooking') '0' 'not hooked'
+        Assert-Equal @((Get-FpsState).data.games)[0].class 'anticheat' 'remembered'
+    }
+
+    It 'MVP1-F23 finds the exe of an Unreal style Steam game' {
+        $null = Add-SteamGame 'Deep' @('Project\Binaries\Win64\deep-Win64-Shipping.exe')
+        Assert-Equal @(@((Get-FpsGames).data.games)[0].exes)[0].exe 'deep-Win64-Shipping.exe' 'found'
+    }
+
+    It 'MVP1-W16 checks marked games for anti-cheat when the watch starts' {
+        $null = Invoke-FpsEnable
+        $null = Set-Marked 'Witcher' 'witcher3.exe'
+        $null = Add-SteamGame 'Witcher' @('EasyAntiCheat\eac.dll')
+        $script:FpsStart = { param($exe) $script:HookAtStart = Get-Value 'witcher3.exe.cfg' 'Hooking' 'EnableHooking'; $p = New-Rtss $exe 700; [void]$script:Running.Add($p); $p }
+        $null = Invoke-Watch
+        Assert-Equal $script:HookAtStart '0' 'excluded before RivaTuner starts'
+        Assert-Equal (Get-EventNames) 'antiCheat,started,stopped' 'events'
+        Assert-Equal $script:Events[0].exe 'witcher3.exe' 'which'
+    }
+
+    It 'MVP1-W17 checks a marked game again when it starts' {
+        $null = Invoke-FpsEnable
+        $null = Set-Marked 'Witcher' 'witcher3.exe'
+        $null = Invoke-Watch @( { $null = Add-SteamGame 'Witcher' @('EasyAntiCheat\eac.dll'); Start-Playing 'witcher3.exe' }, { })
+        Assert-Equal (Get-Value 'witcher3.exe.cfg' 'Hooking' 'EnableHooking') '0' 'excluded'
+        Assert-Equal (Get-EventNames) 'started,antiCheat,stopped,competitive' 'events'
+    }
+
+    It 'MVP1-W18 stops a RivaTuner whose ownership cannot be recorded' {
+        $null = Invoke-FpsEnable
+        $script:GpuDataWriter = { param($path, $bytes) if ($path -like '*rtss.json*') { throw 'disk full' }; [IO.File]::WriteAllBytes($path, $bytes) }
+        $null = Invoke-Watch
+        Assert-Equal (Get-Count 'stop 700') 1 'stopped'
+        Assert-Equal $script:Running.Count 0 'none left'
+        Assert-Equal (Get-EventNames) 'startFailed' 'events'
+    }
+
+    It 'MVP1-W19 goes on after a check that fails once' {
+        $null = Invoke-FpsEnable
+        $script:Fails = 0
+        $script:FpsProcesses = { if ($script:Fails -gt 0) { $script:Fails--; throw 'busy' }; $script:Running.ToArray() }
+        $r = Invoke-Watch @( { $script:Fails = 1 }, { $script:Late = $true })
+        Assert-Equal $r.ok $true 'alive'
+        Assert-Equal $script:Tick 2 'kept checking'
+        Assert-Equal (Get-EventNames) 'started,error,stopped' 'events'
+    }
+
+    It 'MVP1-W20 gives up after checks keep failing and closes its RivaTuner' {
+        $null = Invoke-FpsEnable
+        $script:Lock = $null
+        try { $r = Invoke-Watch @( { $script:Lock = [IO.File]::Open((Join-Path $script:FpsDataDir 'state.json'), 'Open', 'Read', 'None') }, { }, { }, { }, { }, { }, { }) }
+        finally { $script:Lock.Dispose() }
+        Assert-Equal $r.ok $false 'ended'
+        Assert-Equal (Get-Count 'stop 700') 1 'closed'
+        Assert-Equal (Get-EventNames) 'started,error,stopped' 'events'
+    }
+
+    It 'MVP1-W21 ending during a competitive game closes a RivaTuner the user started' {
+        $null = Invoke-FpsEnable
+        [void]$script:Running.Add((New-Rtss))
+        $r = Invoke-Watch @( { Set-Text (Join-Path $script:FpsDataDir 'state.json') '{'; Start-Playing 'cs2.exe' }, { })
+        Assert-Equal $r.code 'msg.fpscap.badState' 'ended'
+        Assert-Equal (Get-Count 'stop 500') 1 'closed'
+    }
+
+    It 'MVP1-W22 recovers from what a killed watch left behind' {
+        $null = Invoke-FpsEnable
+        Set-Text (Join-Path $script:FpsDataDir 'rtss.json') '{'
+        [void]$script:Running.Add((New-Rtss))
+        $r = Invoke-Watch
+        Assert-Equal $r.ok $true 'unreadable record dropped'
+        Assert-Equal (Get-Count 'stop*') 0 'not ours'
+        $script:Running.Clear(); Remove-Item $script:Stop
+        Start-FpsRtss $script:Cfg
+        $null = Invoke-Watch
+        Assert-Equal (Get-Count 'stop 700') 1 'left running by the killed watch, now closed'
+    }
+
+    It 'MVP1-W23 closes the helper programs of the installed RivaTuner with it' {
+        $null = Invoke-FpsEnable
+        $helper = { param($name, $dir, $id) [pscustomobject]@{ Id = $id; Name = $name; Path = (Join-Path $dir $name); StartTime = $null } }
+        [void]$script:Running.Add((New-Rtss))
+        [void]$script:Running.Add((& $helper 'RTSSHooksLoader64.exe' $script:FpsRtssDir 501))
+        [void]$script:Running.Add((& $helper 'EncoderServer.exe' $script:FpsRtssDir 502))
+        [void]$script:Running.Add((& $helper 'EncoderServer.exe' 'D:\other' 503))
+        Start-Playing 'cs2.exe'
+        $null = Invoke-Watch
+        Assert-Equal (($script:Calls -like 'stop*' | Sort-Object) -join ',') 'stop 500,stop 501,stop 502' 'installed folder only'
+    }
 }
+
