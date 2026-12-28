@@ -244,7 +244,9 @@ function Test-GpuAclTrusted([string]$OwnerSid, $Rules) {
 }
 
 function Test-GpuPathTrusted([string]$Path) {
-    $acl = Get-Acl -LiteralPath $Path
+    # no Get-Acl: a Windows PowerShell started by PowerShell 7 cannot load the module that has it
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    $acl = if ($PSVersionTable.PSEdition -eq 'Core') { [IO.FileSystemAclExtensions]::GetAccessControl($item) } else { $item.GetAccessControl() }
     $sidType = [Security.Principal.SecurityIdentifier]
     $rules = @($acl.GetAccessRules($true, $true, $sidType) | ForEach-Object {
             [pscustomobject]@{ sid = $_.IdentityReference.Value; rights = [int]$_.FileSystemRights; allow = $_.AccessControlType -eq 'Allow'
