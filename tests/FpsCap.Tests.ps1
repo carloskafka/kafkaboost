@@ -354,6 +354,16 @@ Describe 'Auto FPS cap' {
         Assert-Equal $unknown[0].exe 'new.exe' 'which'
     }
 
+    It 'MVP1-W92 does not ask about programs of Steam tools and runtimes, by app id or by name' {
+        $null = Invoke-FpsEnable
+        $vr = Add-SteamGame 'OpenVR' @('vrserver.exe') 250820
+        $proton = Add-SteamGame 'Proton 9.0' @('wine.exe') 3
+        Set-Content (Join-Path $script:Steam 'steamapps\appmanifest_3.acf') "`"AppState`"`n{`n`t`"appid`"`t`t`"3`"`n`t`"name`"`t`t`"Proton 9.0`"`n`t`"installdir`"`t`t`"Proton 9.0`"`n}" -Encoding ASCII
+        $script:Tools = "$vr\vrserver.exe", "$proton\wine.exe"
+        $null = Invoke-Watch @({ foreach ($tool in $script:Tools) { Start-Playing (Split-Path -Leaf $tool) $tool } }, { })
+        Assert-Equal @($script:Events | Where-Object { $_.event -eq 'unknown' }).Count 0 'not asked'
+    }
+
     It 'MVP1-W10 reports a failed start once and does not retry' {
         $null = Invoke-FpsEnable
         $script:FpsStart = { param($exe) [void]$script:Calls.Add('start'); throw 'blocked' }

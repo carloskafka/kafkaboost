@@ -479,26 +479,32 @@ function Test-FpsExcludedApp($Config, [string]$AppId, [string]$Name) {
     return [bool]@($Config.excludedAppNames | Where-Object { $Name -like $_ }).Count
 }
 
-function Get-FpsSteamGame($Config, [string]$Library, [string]$Manifest) {
-    $name = [regex]::Match($Manifest, '"name"\s+"([^"]*)"').Groups[1].Value
-    $dir = [regex]::Match($Manifest, '"installdir"\s+"([^"]*)"').Groups[1].Value
-    if (-not $dir -or $dir -match '[\\/:]|^\.') { return }
-    if (Test-FpsExcludedApp $Config ([regex]::Match($Manifest, '"appid"\s+"(\d+)"').Groups[1].Value) $name) { return }
-    $folder = Join-Path $Library "steamapps\common\$dir"
-    if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return }
-    $exes = @(Get-ChildItem -LiteralPath $folder -Recurse -Depth $script:FpsScanDepth -File -Filter '*.exe' -ErrorAction SilentlyContinue |
+# every installed app of every Steam library, from its manifest
+function Get-FpsSteamApps($Config) {
+    foreach ($library in Get-SteamLibraries @(& $script:FpsSteamRoots)) {
+        foreach ($file in Get-ChildItem -Path (Join-Path $library 'steamapps\appmanifest_*.acf') -File -ErrorAction SilentlyContinue) {
+            $manifest = [IO.File]::ReadAllText($file.FullName)
+            $dir = [regex]::Match($manifest, '"installdir"\s+"([^"]*)"').Groups[1].Value
+            if (-not $dir -or $dir -match '[\\/:]|^\.') { continue }
+            $name = [regex]::Match($manifest, '"name"\s+"([^"]*)"').Groups[1].Value
+            $id = [regex]::Match($manifest, '"appid"\s+"(\d+)"').Groups[1].Value
+            @{ name = $name; folder = Join-Path $library "steamapps\common\$dir"; excluded = Test-FpsExcludedApp $Config $id $name }
+        }
+    }
+}
+
+function Get-FpsSteamGame($Config, $App) {
+    if (-not (Test-Path -LiteralPath $App.folder -PathType Container)) { return }
+    $exes = @(Get-ChildItem -LiteralPath $App.folder -Recurse -Depth $script:FpsScanDepth -File -Filter '*.exe' -ErrorAction SilentlyContinue |
             Where-Object { -not (Test-FpsIgnoredExe $Config $_.Name) } | ForEach-Object { @{ exe = $_.Name; path = $_.FullName } })
-    $antiCheat = try { Test-FpsAntiCheat $Config $folder } catch { $null }
-    @{ name = $name; dir = $folder; exes = $exes; antiCheat = $antiCheat }
+    $antiCheat = try { Test-FpsAntiCheat $Config $App.folder } catch { $null }
+    @{ name = $App.name; dir = $App.folder; exes = $exes; antiCheat = $antiCheat }
 }
 
 function Get-FpsGames {
     Invoke-FpsGuarded {
         $config = Get-FpsConfig
-        $games = foreach ($library in Get-SteamLibraries @(& $script:FpsSteamRoots)) {
-            Get-ChildItem -Path (Join-Path $library 'steamapps\appmanifest_*.acf') -File -ErrorAction SilentlyContinue |
-                ForEach-Object { Get-FpsSteamGame $config $library ([IO.File]::ReadAllText($_.FullName)) }
-        }
+        $games = Get-FpsSteamApps $config | Where-Object { -not $_.excluded } | ForEach-Object { Get-FpsSteamGame $config $_ }
         New-FpsResult $true 'scanned' @{} @{ games = @($games) }
     }
 }
@@ -571,12 +577,16 @@ function Send-FpsDiffering($Watch, [string[]]$Files) {
     $Watch.differs = $joined
 }
 
+function Test-FpsUnder([string]$Path, [string[]]$Folders) {
+    [bool]@($Folders | Where-Object { $Path.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count
+}
+
 function Send-FpsUnknown($Config, $State, $Watch, $Processes) {
     $known = @(Get-FpsCompetitive $Config $State) + @($State.games | ForEach-Object { $_.exe })
     foreach ($process in $Processes) {
         $name = $process.Name
         if (-not $process.Path -or $known -contains $name -or $Watch.seen[$name] -or (Test-FpsIgnoredExe $Config $name)) { continue }
-        if (-not @($Watch.libraries | Where-Object { $process.Path.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count) { continue }
+        if (-not (Test-FpsUnder $process.Path $Watch.libraries) -or (Test-FpsUnder $process.Path $Watch.tools)) { continue }
         $Watch.seen[$name] = $true
         Send-FpsEvent $Watch 'unknown' @{ exe = $name; path = $process.Path }
     }
@@ -654,6 +664,7 @@ function New-FpsWatch($Config, [scriptblock]$OnEvent) {
     @{
         onEvent     = $OnEvent
         libraries   = @(Get-SteamLibraries @(& $script:FpsSteamRoots) | ForEach-Object { Join-Path $_ 'steamapps\common\' })
+        tools       = @(Get-FpsSteamApps $Config | Where-Object { $_.excluded } | ForEach-Object { "$($_.folder)\" })
         seen        = @{}
         differs     = ''
         competitive = $false
