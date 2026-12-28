@@ -88,7 +88,7 @@ Run from a terminal: `cd app; npm install; npm start` (administrator needed to a
 |---|---|---|
 | <img src="docs/assets/tweaks.png" alt="Windows tweaks: 31 tweaks with search, category filters, risk badges and toggles"> | <img src="docs/assets/cleanup.png" alt="Cleanup: sizes measured first, delete only what is ticked"> | <img src="docs/assets/settings.png" alt="Settings: theme, language, tray and update options"> |
 
-The side menu has seven entries, with tabs inside: **Home** (health check; **This PC** for hardware), **Tune** (overview, CPU wizard, GPU, Windows tweaks, Counter-Strike 2), **Monitor** (Live sensors, Memory, Play sessions), **Maintain** (Cleanup, Apps), **Backup & undo** (Setup file, Undo & restore points), **Settings** and **Help**. **Memory** (Windows only) shows the Windows memory counters live (installed, in use, available, free, standby, modified), read-only, every 2 s while the page is open, and leads to the Memory cleanup (RAMMap) actions, with an optional, opt-in auto clean during play sessions. **Play sessions** (Windows only) records temperature, P/E clocks, package power and standby / free memory every 5 s, manually or automatically, and gives advisory boost clock advice that never changes a setting.
+The side menu has seven entries, with tabs inside: **Home** (health check; **This PC** for hardware), **Tune** (overview, CPU wizard, GPU, Windows tweaks, Counter-Strike 2, Frame caps), **Monitor** (Live sensors, Memory, Play sessions), **Maintain** (Cleanup, Apps), **Backup & undo** (Setup file, Undo & restore points), **Settings** and **Help**. **Memory** (Windows only) shows the Windows memory counters live (installed, in use, available, free, standby, modified), read-only, every 2 s while the page is open, and leads to the Memory cleanup (RAMMap) actions, with an optional, opt-in auto clean during play sessions. **Play sessions** (Windows only) records temperature, P/E clocks, package power and standby / free memory every 5 s, manually or automatically, and gives advisory boost clock advice that never changes a setting.
 The app is being renamed **KafkaBoost** (launchers and window already; the repo, package ids and task names keep their old names).
 Light and dark theme, English and Brazilian Portuguese.
 
@@ -156,6 +156,10 @@ Light and dark theme, English and Brazilian Portuguese.
 <img src="docs/assets/cs2.png" alt="Counter-Strike 2 page: what it does and does not promise, game location (demo data)" width="560">
 
 <img src="docs/assets/cs2-options.png" alt="Counter-Strike 2 page: autoexec.cfg lines with explanations, backup and restore (demo data)" width="560">
+
+- **Frame caps** (Windows; *Tune > Frame caps*) shows the steps to set a per-program **Max Frame Rate** yourself in NVIDIA Control Panel (*Manage 3D settings > Program Settings*). It suggests 146, which you can edit; the number only changes the step text and is not saved. KafkaBoost neither reads nor changes this NVIDIA setting. The menu names on the page were not checked against NVIDIA Control Panel, in English or Portuguese.
+
+<img src="docs/assets/fpscap.png" alt="Frame caps page: manual NVIDIA Max Frame Rate steps with an editable suggested value (demo data)" width="560">
 
 Every screen is in the [live docs](https://carloskafka.github.io/kafkaboost/about-app.html#/walkthrough). Screenshots come from
 demo mode (`tools\make-shots.ps1`). Linux, macOS and other CPUs get an explanation screen instead.

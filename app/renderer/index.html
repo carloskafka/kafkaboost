@@ -60,6 +60,7 @@
         <button class="tab" type="button" data-view="gpu" data-i18n="tab.gpu">GPU</button>
         <button class="tab" type="button" data-view="tweaks" data-i18n="tab.tweaks">Windows tweaks</button>
         <button class="tab" type="button" data-view="cs2" data-i18n="tab.cs2">Counter-Strike 2</button>
+        <button class="tab" type="button" data-view="fpscap" data-i18n="tab.fpscap">Frame caps</button>
       </div>
       <div class="tabs" data-tabs="monitor" hidden>
         <button class="tab" type="button" data-view="sensors" data-i18n="tab.sensors">Live sensors</button>
@@ -287,6 +288,31 @@
           <div id="cs2CopyResult" class="result" hidden></div>
           <p class="muted" data-i18n="cs2.launch.where"></p>
           <p class="muted" data-i18n="cs2.launch.noVdf"></p>
+        </div>
+      </section>
+
+      <!-- ===== Frame caps (manual NVIDIA steps) ===== -->
+      <section id="fpscap" class="view" hidden>
+        <div class="page-head">
+          <div>
+            <div class="kicker" data-i18n="cs2.kicker">Gaming</div>
+            <h1 data-i18n="fpscap.title">Frame caps</h1>
+            <p class="muted" data-i18n="fpscap.intro"></p>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="h2" data-i18n="fpscap.nvidia.title"></h2>
+          <div class="inline">
+            <label for="fpsNvCap" data-i18n="fpscap.nvidia.value"></label>
+            <input id="fpsNvCap" class="field" type="number" min="1" step="1" value="146">
+          </div>
+          <ol id="fpsNvSteps" class="changes">
+            <li data-i18n="fpscap.nvidia.step1"></li>
+            <li data-i18n="fpscap.nvidia.step2"></li>
+            <li id="fpsNvStepCap"></li>
+            <li data-i18n="fpscap.nvidia.step4"></li>
+          </ol>
+          <p class="muted" data-i18n="fpscap.nvidia.note"></p>
         </div>
       </section>
 
@@ -826,6 +852,7 @@
   <script src="js/help.js"></script>
 <script src="js/updatelogic.js"></script>
   <script src="js/updates.js"></script>
+  <script src="js/fpscap.js"></script>
   <script src="js/boot.js"></script>
 </body>
 </html>
