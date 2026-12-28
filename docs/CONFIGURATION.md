@@ -258,7 +258,7 @@ Steam is only read (`HKCU\Software\Valve\Steam`, `libraryfolders.vdf`, `appmanif
 
 | File | Value written |
 |---|---|
-| `Global` | `[Hooking] EnableHooking=0` (detection off for every program, including ones you set up yourself) |
+| `Global` | `[Hooking] EnableHooking=0` (detection off for every program without its own profile; a profile of yours with `EnableHooking=1` is still hooked) |
 | `<competitive exe>.cfg` | `[Hooking] EnableHooking=0` |
 | `<game>.cfg`, marked single-player | `[Hooking] EnableHooking=1`, `[Framerate] Limit=60` |
 | `<game>.cfg`, marked anti-cheat or unsure | `[Hooking] EnableHooking=0` |

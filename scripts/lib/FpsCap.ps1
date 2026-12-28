@@ -35,6 +35,7 @@ $script:FpsMessages = @{
     closeFailed       = 'RivaTuner could not be closed.'
     notEnabled        = 'Turn the automatic frame cap on first.'
     badExe            = 'That is not the file name of a program.'
+    badClass          = 'Say whether the game is offline, online, anti-cheat or unsure.'
     denied            = 'That program name is too generic for a profile.'
     competitive       = 'Competitive games are never given a cap.'
     antiCheat         = 'This game uses anti-cheat, so it is never given a cap.'
@@ -44,6 +45,9 @@ $script:FpsMessages = @{
     untrustedData     = 'The KafkaBoost backup folder can be changed by others, so nothing in it is used.'
     badState          = 'The saved frame cap data cannot be read, so nothing was changed.'
     failed            = 'The frame cap step failed.'
+    watched           = 'The frame cap watch ended.'
+    rtssStopped       = 'RivaTuner was closed.'
+    rtssNotOurs       = 'RivaTuner was not started by KafkaBoost, so it was left as it is.'
 }
 
 function Stop-Fps([string]$Code, $CodeArgs = @{}) {
@@ -209,7 +213,10 @@ function Get-FpsGameChange($Config, $State, [string]$Exe, [string]$Class) {
 # ---- all-or-nothing writes
 
 function Write-FpsProfile([string]$Path, $Bytes) {
-    if ($null -eq $Bytes) { Remove-Item -LiteralPath $Path -ErrorAction SilentlyContinue; return }
+    if ($null -eq $Bytes) {
+        if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force -ErrorAction Stop }
+        return
+    }
     $null = & $script:FpsWriter $Path ([byte[]]$Bytes)
     if ((ConvertTo-FpsBase64 (Get-FpsBytes $Path)) -cne (ConvertTo-FpsBase64 $Bytes)) { throw "$Path does not read back as written." }
 }
@@ -251,7 +258,8 @@ function Write-FpsChanges($Config, $State, $Changes, $Games) {
 function Get-FpsRunning($Config) { @(& $script:FpsProcesses | Where-Object { $_.Name -eq $Config.exe }) }
 
 function Close-FpsProcess($Config, $Processes) {
-    try { foreach ($process in $Processes) { $null = & $script:FpsStop $process } } catch { Stop-Fps 'closeFailed' }
+    # a process can end by itself before the stop: only what is still running afterwards counts
+    foreach ($process in $Processes) { try { $null = & $script:FpsStop $process } catch { Write-Verbose $_.Exception.Message } }
     $ids = @($Processes | ForEach-Object { $_.Id })
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         if (-not @(Get-FpsRunning $Config | Where-Object { $ids -contains $_.Id }).Count) { return }
@@ -326,7 +334,7 @@ function Get-FpsPreview([string]$Exe, [string]$Class = 'offline') {
         $config = Get-FpsConfig
         Assert-FpsInstalled $config
         $state = Get-FpsSaved
-        $changes = if ($Exe) { Assert-FpsExeName $Exe; Get-FpsGameChange $config $state $Exe $Class } else { Get-FpsEnableChanges $config $state }
+        $changes = if ($Exe) { Assert-FpsGameAnswer $config $Exe $Class; Get-FpsGameChange $config $state $Exe $Class } else { Get-FpsEnableChanges $config $state }
         New-FpsResult $true 'preview' @{} @{ files = @($changes | ForEach-Object { @{ file = $_.file; values = $_.values } }) }
     }
 }
@@ -345,7 +353,13 @@ function Invoke-FpsEnable([switch]$CloseRtss, [switch]$Overwrite) {
 
 # ---- marking a game
 
-function Assert-FpsExeName([string]$Exe) { if ($Exe -notmatch '^[^\\/:*?"<>|]+\.exe$') { Stop-Fps 'badExe' } }
+# what a game may be marked as, whatever the folder shows
+function Assert-FpsGameAnswer($Config, [string]$Exe, [string]$Class) {
+    if ($Exe -notmatch '^[^\\/:*?"<>|]+\.exe$') { Stop-Fps 'badExe' }
+    if ($Config.denied -contains $Exe) { Stop-Fps 'denied' }
+    if ($Class -notin 'offline', 'online', 'anticheat', 'unsure') { Stop-Fps 'badClass' }
+    if ((Test-FpsCappedClass $Class) -and $Config.competitive -contains $Exe) { Stop-Fps 'competitive' }
+}
 
 # the Steam game folder, or the folder of the exe
 function Get-FpsGameFolder([string]$Path) {
@@ -362,20 +376,18 @@ function Test-FpsAntiCheat($Config, [string]$Folder) {
 
 # a cap needs proof: the exe is there, its folder can be read and shows no anti-cheat
 function Assert-FpsCapAllowed($Config, [string]$Exe, [string]$Path) {
-    if ($Config.competitive -contains $Exe) { Stop-Fps 'competitive' }
     if (-not $Path -or (Split-Path -Leaf $Path) -ne $Exe -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { Stop-Fps 'unreadable' }
     try { $found = Test-FpsAntiCheat $Config (Get-FpsGameFolder $Path) } catch { Stop-Fps 'unreadable' @{ detail = $_.Exception.Message } }
     if ($found) { Stop-Fps 'antiCheat' }
 }
 
-function Set-FpsGame([string]$Exe, [string]$Path, [string]$Name, [ValidateSet('offline', 'online', 'anticheat', 'unsure')][string]$Class,
+function Set-FpsGame([string]$Exe, [string]$Path, [string]$Name, [string]$Class,
     [switch]$CloseRtss, [switch]$Overwrite) {
     Invoke-FpsChange {
         param($config, $state)
         if (-not (Test-FpsEnabled $config $state)) { Stop-Fps 'notEnabled' }
         Assert-FpsInstalled $config
-        Assert-FpsExeName $Exe
-        if ($config.denied -contains $Exe) { Stop-Fps 'denied' }
+        Assert-FpsGameAnswer $config $Exe $Class
         if (Test-FpsCappedClass $Class) { Assert-FpsCapAllowed $config $Exe $Path }
         Close-FpsForWrite $config $CloseRtss
         $change = Get-FpsGameChange $config $state $Exe $Class
@@ -427,5 +439,156 @@ function Get-FpsGames {
                 ForEach-Object { Get-FpsSteamGame $config $library ([IO.File]::ReadAllText($_.FullName)) }
         }
         New-FpsResult $true 'scanned' @{} @{ games = @($games) }
+    }
+}
+
+# ---- keeping RivaTuner running
+
+function Get-FpsOwnerPath { Join-Path $script:FpsDataDir 'rtss.json' }
+
+function Start-FpsRtss($Config) {
+    $process = & $script:FpsStart (Get-FpsExePath $Config)
+    Write-FpsJson (Get-FpsOwnerPath) @{ id = $process.Id; start = $process.StartTime.ToFileTimeUtc() }
+}
+
+# the process we started: same id, same start time (ids are reused) and the installed path
+function Get-FpsOwned($Config) {
+    $owner = Read-FpsJson (Get-FpsOwnerPath)
+    if (-not $owner) { return }
+    $exe = Get-FpsExePath $Config
+    Get-FpsRunning $Config | Where-Object { $_.Id -eq $owner.id -and $_.Path -eq $exe -and $_.StartTime.ToFileTimeUtc() -eq $owner.start }
+}
+
+function Stop-FpsOwned($Config) {
+    $owned = @(Get-FpsOwned $Config)
+    if ($owned.Count) { Close-FpsProcess $Config $owned }
+    Remove-Item -LiteralPath (Get-FpsOwnerPath) -ErrorAction SilentlyContinue
+    return [bool]$owned.Count
+}
+
+function Stop-FpsRtss {
+    Invoke-FpsChange {
+        param($config, $state)
+        New-FpsResult $true $(if (Stop-FpsOwned $config) { 'rtssStopped' } else { 'rtssNotOurs' })
+    }
+}
+
+# ---- watch
+
+function Send-FpsEvent($Watch, [string]$Name, [hashtable]$Data = @{}) { & $Watch.onEvent (@{ event = $Name } + $Data) | Out-Host }
+
+function Get-FpsCompetitive($Config, $State) {
+    @($Config.competitive) + @($State.games | Where-Object { $_.class -eq 'anticheat' } | ForEach-Object { $_.exe })
+}
+
+function Test-FpsValues($Config, [string]$File, $Values) {
+    $bytes = Get-FpsBytes (Get-FpsProfilePath $Config $File)
+    if ($null -eq $bytes) { return $false }
+    $text = ConvertFrom-GpuCfg $bytes
+    foreach ($value in $Values) { if ((Get-FpsIniValue $text $value.section $value.key) -ne $value.value) { return $false } }
+    return $true
+}
+
+# the profiles that keep RivaTuner away from programs, plus the cap of every marked game that is running
+function Get-FpsDiffering($Config, $State, $Processes) {
+    $excluded = @($Config.competitive) + @($State.games | Where-Object { -not (Test-FpsCappedClass $_.class) } | ForEach-Object { $_.exe })
+    $files = @($Config.globalProfile) + @($excluded | Select-Object -Unique | ForEach-Object { Get-FpsProfileName $_ })
+    $blocking = @($files | Where-Object { -not (Test-FpsValues $Config $_ (Get-FpsExcludedValues)) })
+    $names = @($Processes | ForEach-Object { $_.Name })
+    $uncapped = @($State.games | Where-Object { (Test-FpsCappedClass $_.class) -and $names -contains $_.exe } |
+            ForEach-Object { Get-FpsProfileName $_.exe } | Where-Object { -not (Test-FpsValues $Config $_ (Get-FpsCappedValues $Config)) })
+    return @{ blocking = $blocking; all = $blocking + $uncapped }
+}
+
+function Send-FpsDiffering($Watch, [string[]]$Files) {
+    $joined = $Files -join ', '
+    if ($joined -and $joined -ne $Watch.differs) { Send-FpsEvent $Watch 'differs' @{ files = $joined } }
+    $Watch.differs = $joined
+}
+
+function Send-FpsUnknown($Config, $State, $Watch, $Processes) {
+    $known = @(Get-FpsCompetitive $Config $State) + @($State.games | ForEach-Object { $_.exe })
+    foreach ($process in $Processes) {
+        $name = $process.Name
+        if (-not $process.Path -or $known -contains $name -or $Watch.seen[$name] -or (Test-FpsIgnoredExe $Config $name)) { continue }
+        if (-not @($Watch.libraries | Where-Object { $process.Path.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count) { continue }
+        $Watch.seen[$name] = $true
+        Send-FpsEvent $Watch 'unknown' @{ exe = $name; path = $process.Path }
+    }
+}
+
+function Close-FpsForGame($Config, $Watch, [string]$Exe) {
+    if (-not $Watch.competitive) { Send-FpsEvent $Watch 'competitive' @{ exe = $Exe } }
+    $Watch.competitive = $true
+    $Watch.startFailed = $false
+    $path = Get-FpsExePath $Config
+    $installed = @(Get-FpsRunning $Config | Where-Object { $_.Path -eq $path })
+    if (-not $installed.Count) { return }
+    try { Close-FpsProcess $Config $installed } catch {
+        if (-not $Watch.closeFailed) { Send-FpsEvent $Watch 'closeFailed' }
+        $Watch.closeFailed = $true
+        return
+    }
+    Remove-Item -LiteralPath (Get-FpsOwnerPath) -ErrorAction SilentlyContinue
+    Send-FpsEvent $Watch 'stopped'
+}
+
+function Restore-FpsRunning($Config, $Watch) {
+    try { Start-FpsRtss $Config } catch {
+        $Watch.startFailed = $true
+        Send-FpsEvent $Watch 'startFailed' @{ detail = $_.Exception.Message }
+        return
+    }
+    Send-FpsEvent $Watch $(if ($Watch.competitive) { 'rtssReturned' } else { 'started' })
+}
+
+function Invoke-FpsTick($Config, $State, $Watch, $Processes) {
+    Send-FpsUnknown $Config $State $Watch $Processes
+    $competitive = @(Get-FpsCompetitive $Config $State)
+    $playing = @($Processes | Where-Object { $competitive -contains $_.Name })
+    if ($playing.Count) { Close-FpsForGame $Config $Watch $playing[0].Name; return }
+    $differing = Get-FpsDiffering $Config $State $Processes
+    Send-FpsDiffering $Watch $differing.all
+    if (-not $differing.blocking.Count -and -not $Watch.startFailed -and -not @(Get-FpsRunning $Config).Count) { Restore-FpsRunning $Config $Watch }
+    $Watch.competitive = $false
+    $Watch.closeFailed = $false
+}
+
+function New-FpsWatch([scriptblock]$OnEvent) {
+    @{
+        onEvent     = $OnEvent
+        libraries   = @(Get-SteamLibraries @(& $script:FpsSteamRoots) | ForEach-Object { Join-Path $_ 'steamapps\common\' })
+        seen        = @{}
+        differs     = ''
+        competitive = $false
+        startFailed = $false
+        closeFailed = $false
+    }
+}
+
+# one check: $false when the watch has to end
+function Step-FpsWatch($Config, $Watch, [string]$StopFile, [int]$ParentPid) {
+    if ($StopFile -and (Test-Path -LiteralPath $StopFile)) { return $false }
+    $processes = @(& $script:FpsProcesses)
+    if ($ParentPid -and -not @($processes | Where-Object { $_.Id -eq $ParentPid }).Count) { return $false }
+    & $script:FpsExclusive {
+        $state = Get-FpsSaved
+        if (-not (Test-FpsEnabled $Config $state)) { return $false }
+        Invoke-FpsTick $Config $state $Watch $processes
+        return $true
+    }
+}
+
+# keeps RivaTuner running while the feature is on, except while a competitive game runs
+function Watch-Fps([int]$IntervalSec = 5, [string]$StopFile, [int]$ParentPid, [scriptblock]$OnEvent = {}) {
+    Invoke-FpsGuarded {
+        Assert-FpsAdmin
+        $config = Get-FpsConfig
+        Assert-FpsInstalled $config
+        if (-not (Test-FpsEnabled $config (Get-FpsSaved))) { Stop-Fps 'notEnabled' }
+        $watch = New-FpsWatch $OnEvent
+        try { while (Step-FpsWatch $config $watch $StopFile $ParentPid) { $null = & $script:FpsWait ($IntervalSec * 1000) } }
+        finally { & $script:FpsExclusive { if (Stop-FpsOwned $config) { Send-FpsEvent $watch 'stopped' } } }
+        New-FpsResult $true 'watched'
     }
 }

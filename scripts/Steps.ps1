@@ -5,10 +5,10 @@
   Output protocol (stdout, one per line):
     LOG: <text>
     RESULT: <json {ok, message, code, args, data}>      (code/args = language-neutral i18n key + values; message = English fallback)
-  Steps: detect | backup | get | vbs | apply | task | verify | health | fix | autostart | rollback | paths | cleanbackups | tweaks-list | tweak-preview | tweak-set | tweaks-recommended | cleanup-scan | cleanup-run | restore-list | restore-create | restore-open | sensors-state | sensors-get | sensors-read | hwinfo-state | hwinfo-check | hwinfo-get | hwinfo-start | hwinfo-stop | rammap-state | rammap-get | rammap-run | rammap-auto | rammap-history | memory-watch | cs2-state | cs2-gpu | cs2-autoexec | gpu-state | gpu-preview | gpu-apply | gpu-rollback | gpu-startup | fpscap-state | fpscap-scan | fpscap-preview | fpscap-enable | fpscap-mark | fpscap-revert | telemetry | session | advice
+  Steps: detect | backup | get | vbs | apply | task | verify | health | fix | autostart | rollback | paths | cleanbackups | tweaks-list | tweak-preview | tweak-set | tweaks-recommended | cleanup-scan | cleanup-run | restore-list | restore-create | restore-open | sensors-state | sensors-get | sensors-read | hwinfo-state | hwinfo-check | hwinfo-get | hwinfo-start | hwinfo-stop | rammap-state | rammap-get | rammap-run | rammap-auto | rammap-history | memory-watch | cs2-state | cs2-gpu | cs2-autoexec | gpu-state | gpu-preview | gpu-apply | gpu-rollback | gpu-startup | fpscap-state | fpscap-scan | fpscap-preview | fpscap-enable | fpscap-mark | fpscap-revert | fpscap-watch | fpscap-stop | telemetry | session | advice
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('setup-export', 'setup-preview', 'setup-apply', 'setup-revert', 'detect', 'backup', 'get', 'vbs', 'apply', 'task', 'verify', 'health', 'fix', 'autostart', 'rollback', 'paths', 'cleanbackups', 'tweaks-list', 'tweak-preview', 'tweak-set', 'tweaks-recommended', 'cleanup-scan', 'cleanup-run', 'restore-list', 'restore-create', 'restore-open', 'sensors-state', 'sensors-get', 'sensors-read', 'hwinfo-state', 'hwinfo-check', 'hwinfo-get', 'hwinfo-start', 'hwinfo-stop', 'rammap-state', 'rammap-get', 'rammap-run', 'rammap-auto', 'rammap-history', 'memory-watch', 'cs2-state', 'cs2-gpu', 'cs2-autoexec', 'gpu-state', 'gpu-preview', 'gpu-apply', 'gpu-rollback', 'gpu-startup', 'fpscap-state', 'fpscap-scan', 'fpscap-preview', 'fpscap-enable', 'fpscap-mark', 'fpscap-revert', 'telemetry', 'session', 'advice')][string]$Step,
+    [Parameter(Mandatory)][ValidateSet('setup-export', 'setup-preview', 'setup-apply', 'setup-revert', 'detect', 'backup', 'get', 'vbs', 'apply', 'task', 'verify', 'health', 'fix', 'autostart', 'rollback', 'paths', 'cleanbackups', 'tweaks-list', 'tweak-preview', 'tweak-set', 'tweaks-recommended', 'cleanup-scan', 'cleanup-run', 'restore-list', 'restore-create', 'restore-open', 'sensors-state', 'sensors-get', 'sensors-read', 'hwinfo-state', 'hwinfo-check', 'hwinfo-get', 'hwinfo-start', 'hwinfo-stop', 'rammap-state', 'rammap-get', 'rammap-run', 'rammap-auto', 'rammap-history', 'memory-watch', 'cs2-state', 'cs2-gpu', 'cs2-autoexec', 'gpu-state', 'gpu-preview', 'gpu-apply', 'gpu-rollback', 'gpu-startup', 'fpscap-state', 'fpscap-scan', 'fpscap-preview', 'fpscap-enable', 'fpscap-mark', 'fpscap-revert', 'fpscap-watch', 'fpscap-stop', 'telemetry', 'session', 'advice')][string]$Step,
     [string]$InstallDir,
     [string]$ZipPath,
     [string]$SettingsFile,
@@ -31,6 +31,7 @@ param(
     [string]$FpsClass,         # fpscap-preview / fpscap-mark: offline | online | anticheat | unsure
     [switch]$FpsCloseRtss,     # fpscap-enable / mark / revert: the user agreed to close RivaTuner
     [switch]$FpsOverwrite,     # fpscap-enable / mark / revert: the user agreed to replace profiles changed since our write
+    [int]$FpsParentPid,        # fpscap-watch: the app's process id; the watch ends when it is gone (stop file: -SessionStopFile)
     [string]$CleanupIds,       # cleanup-run: comma separated target ids
     [string]$RestoreName,      # restore-create: description of the point
     [switch]$NoSafetyPoint,    # tweak-set / tweaks-recommended: do not create the safety restore point first
@@ -374,6 +375,11 @@ try {
         'fpscap-enable' { Complete-GpuStep (Invoke-FpsEnable -CloseRtss:$FpsCloseRtss -Overwrite:$FpsOverwrite) }
         'fpscap-mark' { Complete-GpuStep (Set-FpsGame -Exe $FpsExe -Path $FpsPath -Name $FpsName -Class $FpsClass -CloseRtss:$FpsCloseRtss -Overwrite:$FpsOverwrite) }
         'fpscap-revert' { Complete-GpuStep (Invoke-FpsRevert -CloseRtss:$FpsCloseRtss -Overwrite:$FpsOverwrite) }
+        'fpscap-watch' {
+            # runs while the feature is on: keeps RivaTuner open except while a competitive game runs
+            Complete-GpuStep (Watch-Fps ([math]::Max(1, [math]::Min(60, $SessionIntervalSec))) $SessionStopFile $FpsParentPid -OnEvent { param($e) Write-Output ('LOG: FPS ' + ($e | ConvertTo-Json -Compress)) })
+        }
+        'fpscap-stop' { Complete-GpuStep (Stop-FpsRtss) }
         'rollback' {
             $l = Invoke-Rollback $InstallDir $TaskName -RestoreVbs:$RestoreVbs
             $l | ForEach-Object { Log $_ }

@@ -9,6 +9,7 @@ Describe 'Auto FPS cap' {
         . (Join-Path $PSScriptRoot '..\scripts\lib\Cs2.ps1')
         . (Join-Path $PSScriptRoot '..\scripts\lib\FpsCap.ps1')
         $script:Cfg = Get-FpsConfig
+        $script:DefaultExclusive = $script:FpsExclusive
 
         function Test-Admin { $script:Admin }                 # never the real check
         function Get-Text([string]$Path) { [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($Path)) }
@@ -55,8 +56,25 @@ Describe 'Auto FPS cap' {
             $script:FpsStart = { param($exe) [void]$script:Calls.Add('start'); $p = New-Rtss $exe 700; [void]$script:Running.Add($p); $p }
             $script:FpsWriter = { param($path, $bytes) [void]$script:Calls.Add("write $(Split-Path -Leaf $path)"); [IO.File]::WriteAllBytes($path, $bytes) }
             $script:FpsWait = { param($milliseconds) }
+            $script:Events = New-Object System.Collections.ArrayList
+            $script:Ticks = @()
+            $script:Stop = Join-Path $root 'stop'
+            # each wait runs the next step of the test; after the last one the stop file appears
+            $script:Tick = 0
+            $script:FpsWait = { param($milliseconds)
+                if ($milliseconds -lt 1000) { return }   # the short waits of a close are not watch ticks
+                if ($script:Tick -lt $script:Ticks.Count) { & $script:Ticks[$script:Tick]; $script:Tick++ } else { Set-Content $script:Stop 'x' }
+            }
             $script:FpsExclusive = { param($body) $script:Locked = $true; try { & $body } finally { $script:Locked = $false } }
         }
+        function Invoke-Watch([scriptblock[]]$Ticks = @(), [int]$ParentPid = 0) {
+            $script:Ticks = $Ticks
+            Watch-Fps -IntervalSec 1 -StopFile $script:Stop -ParentPid $ParentPid -OnEvent { param($e) [void]$script:Events.Add($e) }
+        }
+        function Get-EventNames { @($script:Events | ForEach-Object { $_.event }) -join ',' }
+        function Get-Count([string]$Call) { @($script:Calls | Where-Object { $_ -like $Call }).Count }
+        function Start-Playing([string]$Exe, [string]$Path) { [void]$script:Running.Add((New-Game $Exe $Path)) }
+        function Stop-Playing { foreach ($p in @($script:Running | Where-Object { $_.Name -ne 'RTSS.exe' })) { $script:Running.Remove($p) } }
         function Set-Marked([string]$Dir, [string]$Exe, [string]$Class = 'offline') {
             $common = Add-SteamGame $Dir @($Exe)
             Set-FpsGame -Exe $Exe -Path (Join-Path $common $Exe) -Name $Dir -Class $Class
@@ -252,5 +270,167 @@ Describe 'Auto FPS cap' {
         $script:Calls.Clear()
         Assert-Equal (Invoke-FpsRevert).code 'msg.fpscap.untrustedData' 'code'
         Assert-Equal $script:Calls.Count 0 'nothing written'
+    }
+
+    It 'MVP1-W01 starts RivaTuner, keeps it running and closes it when the watch ends' {
+        $null = Invoke-FpsEnable
+        $r = Invoke-Watch @( { $script:Running.Clear() }, { })
+        Assert-Equal $r.code 'msg.fpscap.watched' 'code'
+        Assert-Equal (Get-Count 'start') 2 'started again after it was closed'
+        Assert-Equal (Get-Count 'stop 700') 1 'ours closed at the end'
+        Assert-Equal (Get-EventNames) 'started,started,stopped' 'events'
+    }
+
+    It 'MVP1-W02 closes RivaTuner for a competitive game and starts it when none is left' {
+        $null = Invoke-FpsEnable
+        $null = Invoke-Watch @(
+            { Start-Playing 'CS2.exe' }, { Start-Playing 'r5apex.exe' }, { $script:Running.RemoveAt(0) },
+            { Stop-Playing; $script:Before = Get-Count 'start' }, { })
+        Assert-Equal $script:Before 1 'never started while one runs'
+        Assert-Equal (Get-EventNames) 'started,competitive,stopped,rtssReturned,stopped' 'events'
+    }
+
+    It 'MVP1-W03 closes any installed copy for a competitive game, never another one' {
+        $null = Invoke-FpsEnable
+        [void]$script:Running.Add((New-Rtss))
+        [void]$script:Running.Add((New-Rtss 'D:\other\RTSS.exe' 501))
+        Start-Playing 'cs2.exe'
+        $null = Invoke-Watch
+        Assert-Equal ($script:Calls -like 'stop*' -join ',') 'stop 500' 'only the installed copy'
+        Assert-Equal (Get-Count 'start') 0 'not started'
+    }
+
+    It 'MVP1-W04 a game marked anti-cheat counts as competitive, an unsure one does not' {
+        $null = Invoke-FpsEnable
+        $null = Set-FpsGame -Exe 'guarded.exe' -Class 'anticheat'
+        $null = Set-FpsGame -Exe 'maybe.exe' -Class 'unsure'
+        $null = Invoke-Watch @( { Start-Playing 'maybe.exe' }, { $script:Before = Get-Count 'stop*'; Start-Playing 'guarded.exe' })
+        Assert-Equal $script:Before 0 'unsure leaves it running'
+        Assert-Equal (Get-EventNames) 'started,competitive,stopped' 'anti-cheat closes it'
+    }
+
+    It 'MVP1-W05 a RivaTuner the user started is not closed when the watch ends' {
+        $null = Invoke-FpsEnable
+        [void]$script:Running.Add((New-Rtss))
+        $null = Invoke-Watch @( { })
+        Assert-Equal $script:Calls.Count ($script:Cfg.competitive.Count + 1) 'only the enable writes'
+    }
+
+    It 'MVP1-W06 ends and closes its RivaTuner when the app is gone' {
+        $null = Invoke-FpsEnable
+        Start-Playing 'app.exe'
+        $null = Invoke-Watch @( { Stop-Playing }, { $script:Late = $true }) -ParentPid 900
+        Assert-Equal (Get-EventNames) 'started,stopped' 'events'
+        Assert-Equal $script:Tick 1 'no tick after the parent is gone'
+    }
+
+    It 'MVP1-W07 does not start RivaTuner when a protection differs, and says so once' {
+        $null = Invoke-FpsEnable
+        Set-Text (Get-ProfilePath 'cs2.exe.cfg') "[Hooking]`r`nEnableHooking`t= 1`r`n"
+        $null = Invoke-Watch @( { }, { })
+        Assert-Equal (Get-Count 'start') 0 'not started'
+        Assert-Equal (Get-EventNames) 'differs' 'once'
+        Assert-Equal $script:Events[0].files 'cs2.exe.cfg' 'which'
+    }
+
+    It 'MVP1-W08 reports a marked game whose cap is gone' {
+        $null = Invoke-FpsEnable
+        $null = Set-Marked 'Witcher' 'witcher3.exe'
+        Set-Text (Get-ProfilePath 'witcher3.exe.cfg') "[Framerate]`r`nLimit`t= 0`r`n"
+        $null = Invoke-Watch @( { Start-Playing 'witcher3.exe' }, { })
+        Assert-Equal (Get-EventNames) 'started,differs,stopped' 'events'
+    }
+
+    It 'MVP1-W09 reports an unknown Steam program once and no helper or marked game' {
+        $null = Invoke-FpsEnable
+        $null = Set-Marked 'Witcher' 'witcher3.exe'
+        $common = Join-Path $script:Steam 'steamapps\common\New'
+        $null = Invoke-Watch @(
+            { Start-Playing 'new.exe' "$common\new.exe"; Start-Playing 'CrashReporter.exe' "$common\CrashReporter.exe"
+                Start-Playing 'witcher3.exe' "$($script:Steam)\steamapps\common\Witcher\witcher3.exe"; Start-Playing 'notepad.exe' 'C:\Windows\notepad.exe' },
+            { })
+        $unknown = @($script:Events | Where-Object { $_.event -eq 'unknown' })
+        Assert-Equal $unknown.Count 1 'once'
+        Assert-Equal $unknown[0].exe 'new.exe' 'which'
+    }
+
+    It 'MVP1-W10 reports a failed start once and does not retry' {
+        $null = Invoke-FpsEnable
+        $script:FpsStart = { param($exe) [void]$script:Calls.Add('start'); throw 'blocked' }
+        $r = Invoke-Watch @( { }, { })
+        Assert-Equal $r.ok $true 'the watch goes on'
+        Assert-Equal (Get-Count 'start') 1 'one try'
+        Assert-Equal (Get-EventNames) 'startFailed' 'events'
+    }
+
+    It 'MVP1-W11 fpscap-stop closes only the RivaTuner KafkaBoost started' {
+        $null = Invoke-FpsEnable
+        [void]$script:Running.Add((New-Rtss))
+        Assert-Equal (Stop-FpsRtss).code 'msg.fpscap.rtssNotOurs' 'not ours'
+        $script:Running.Clear()
+        Start-FpsRtss $script:Cfg
+        Assert-Equal (Stop-FpsRtss).code 'msg.fpscap.rtssStopped' 'ours'
+        Assert-Equal (Get-Count 'stop*') 1 'one close'
+        Start-FpsRtss $script:Cfg
+        $script:Running[0].StartTime = [datetime]'2026-02-02'
+        Assert-Equal (Stop-FpsRtss).code 'msg.fpscap.rtssNotOurs' 'a reused process id is not ours'
+    }
+
+    It 'MVP1-W12 the watch writes and starts only while holding the shared lock' {
+        $null = Invoke-FpsEnable
+        $script:FpsStart = { param($exe) $script:StartedLocked = $script:Locked; New-Rtss $exe 700 }
+        $script:FpsWriter = { param($path, $bytes) $script:WroteLocked = $script:Locked; [IO.File]::WriteAllBytes($path, $bytes) }
+        $null = Set-FpsGame -Exe 'maybe.exe' -Class 'unsure'
+        $null = Invoke-Watch
+        Assert-Equal $script:WroteLocked $true 'write'
+        Assert-Equal $script:StartedLocked $true 'start'
+        Assert-Equal (& $script:DefaultExclusive { 'ran' }) 'ran' 'the real lock runs the body'
+    }
+
+    It 'MVP1-W13 needs the feature on, and ends when it is undone' {
+        Assert-Equal (Invoke-Watch).code 'msg.fpscap.notEnabled' 'off'
+        Assert-Equal $script:Calls.Count 0 'nothing'
+        $null = Invoke-FpsEnable
+        $null = Invoke-Watch @( { $null = Invoke-FpsRevert -CloseRtss }, { $script:Late = $true })
+        Assert-Equal $script:Tick 1 'ended'
+        Assert-Equal (Get-Count 'start') 1 'not started again'
+    }
+
+    It 'MVP1-F19 a profile that cannot be deleted fails the revert and keeps the undo record' {
+        $null = Invoke-FpsEnable
+        $lock = [IO.File]::Open((Get-ProfilePath 'Global'), 'Open', 'Read', 'None')
+        try { $r = Invoke-FpsRevert -Overwrite } finally { $lock.Dispose() }
+        Assert-Equal $r.ok $false 'failed'
+        Assert-Equal (Test-Path (Join-Path $script:FpsDataDir 'state.json')) $true 'record kept'
+        Assert-Equal (Invoke-FpsRevert -Overwrite).code 'msg.fpscap.reverted' 'works once released'
+        Assert-Equal @(Get-ProfileNames).Count 0 'all deleted'
+    }
+
+    It 'MVP1-F20 refuses an unknown class and previews only what marking would write' {
+        $null = Invoke-FpsEnable
+        Assert-Equal (Set-FpsGame -Exe 'a.exe').code 'msg.fpscap.badClass' 'no class'
+        Assert-Equal (Set-FpsGame -Exe 'a.exe' -Class 'maybe').code 'msg.fpscap.badClass' 'bad class'
+        Assert-Equal (Get-FpsPreview -Exe 'a.exe' -Class 'maybe').code 'msg.fpscap.badClass' 'preview class'
+        Assert-Equal (Get-FpsPreview -Exe 'cs2.exe').code 'msg.fpscap.competitive' 'preview competitive'
+        Assert-Equal (Get-FpsPreview -Exe 'game.exe').code 'msg.fpscap.denied' 'preview generic'
+        Assert-Equal (Get-FpsPreview -Exe 'cs2.exe' -Class 'unsure').ok $true 'an exclusion can be previewed'
+    }
+
+    It 'MVP1-W14 a RivaTuner that ends by itself while being closed does not end the watch' {
+        $null = Invoke-FpsEnable
+        $script:FpsStop = { param($process) $script:Running.Remove($process); throw 'no such process' }
+        $r = Invoke-Watch @( { Start-Playing 'cs2.exe' }, { Stop-Playing }, { })
+        Assert-Equal $r.ok $true 'alive'
+        Assert-Equal (Get-EventNames) 'started,competitive,stopped,rtssReturned,stopped' 'events'
+    }
+
+    It 'MVP1-W15 a RivaTuner that cannot be closed is reported once and the watch goes on' {
+        $null = Invoke-FpsEnable
+        [void]$script:Running.Add((New-Rtss))
+        $script:FpsStop = { param($process) throw 'access denied' }
+        $r = Invoke-Watch @( { Start-Playing 'cs2.exe' }, { }, { $script:Late = $true })
+        Assert-Equal $r.ok $true 'alive'
+        Assert-Equal $script:Tick 3 'kept checking'
+        Assert-Equal (Get-EventNames) 'competitive,closeFailed' 'once'
     }
 }
