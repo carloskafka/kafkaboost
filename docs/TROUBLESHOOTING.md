@@ -62,6 +62,15 @@ Use this if the app cannot roll back, or games or the driver crash and the curve
 
 Roll back before you uninstall KafkaBoost: uninstalling leaves the startup task.
 
+## Automatic FPS cap: undo by hand
+
+Use this if the undo step cannot run. These steps were not tested. Run PowerShell as administrator.
+
+1. Quit KafkaBoost, then close RivaTuner from its tray icon.
+2. In `C:\Program Files (x86)\RivaTuner Statistics Server\Profiles`, `%ProgramData%\LegionTuningFps\state.json` lists under `files` every profile KafkaBoost wrote.
+3. For an entry with `original` = `null`, delete that file. Otherwise decode `original` (Base64) over it: `[IO.File]::WriteAllBytes('<profile path>', [Convert]::FromBase64String('<original>'))`.
+4. Delete `state.json`. Start RivaTuner again if you use it: with the old `Global` profile its detection is as before.
+
 ## Test protocol, stop conditions and rollback
 
 Carried over from the original review plan, because they are still the right way to change anything:

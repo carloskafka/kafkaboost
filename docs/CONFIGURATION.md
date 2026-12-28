@@ -252,6 +252,23 @@ There is **no pinned hash**: HWiNFO ships a new build every few weeks, so a hash
 
 Steam is only read (`HKCU\Software\Valve\Steam`, `libraryfolders.vdf`, `appmanifest_730.acf`, `config\loginusers.vdf`, and while Steam is running `HKCU\Software\Valve\Steam\ActiveProcess` to find the signed-in account for `cs2_video.txt`). Launch options are never written anywhere: the page builds a string and copies it, and the user pastes it into Steam; Steam's `localconfig.vdf` is not touched. Which lines were included, and why: `cl_showfps 1` (a frame counter, useful to see stutter next to the Sensors page) and `fps_max <n>` (the same limit as the Video menu; a limit the PC can hold steadily lowers CPU and GPU load and heat). Console variables we were not sure exist in CS2 were left out on purpose. The `cs2_video.txt` keys (`setting.defaultres`, `setting.defaultresheight`, `setting.refreshrate_numerator`/`_denominator`) mirror the in-game Video menu exactly; KafkaBoost does not suggest a resolution or refresh rate, it only lets you set one without opening the menu, and a value your monitor cannot actually show is still accepted (CS2's own Video menu would reject or revert it, not this tool). Launch options: `+exec autoexec` and `-console` are harmless and suggested; `-high` and `-vulkan` are disputed (no reliable gain shown; try and compare yourself); `-novid` and `-nojoy` are listed as placebo (reported to do nothing in CS2, or a negligible saving). None of this is a performance promise, and we did not test any anti-cheat with it.
 
+## Automatic frame cap with RivaTuner (`config/fpscap.json`): what is written where
+
+The Steam game list leaves out tools and runtimes (SteamVR, Steamworks Common Redistributables, Proton, Steam Linux Runtime): an app whose id is in `excludedAppIds` or whose name matches a pattern in `excludedAppNames` is not listed, and the watch does not ask about programs in its folder.
+
+`scripts/lib/FpsCap.ps1` writes only RivaTuner Statistics Server profiles in `Program Files (x86)\RivaTuner Statistics Server\Profiles`, only with RivaTuner closed (asked first), and reads every file back:
+
+| File | Value written |
+|---|---|
+| `Global` | `[Hooking] EnableHooking=0` (detection off for every program without its own profile; a profile of yours with `EnableHooking=1` is still hooked) |
+| `<competitive exe>.cfg` | `[Hooking] EnableHooking=0` |
+| `<game>.cfg`, marked single-player | `[Hooking] EnableHooking=1`, `[Framerate] Limit=60` |
+| `<game>.cfg`, marked anti-cheat or unsure | `[Hooking] EnableHooking=0` |
+
+A missing profile is created from `ProfileTemplates\<exe>.cfg`, or from `ProfileTemplates\Global`. The other lines of an existing profile are kept. The bytes before and after each write, and the marked games, are stored in `%ProgramData%\LegionTuningFps\state.json` (Administrators only). Undo writes the old bytes back and deletes only the profiles KafkaBoost created; a profile edited after our write is not replaced without your agreement.
+
+Keys of the config file: `cap`; `folder`, `exe`, `profileDir`, `templateDir`, `globalProfile` (RivaTuner layout); `competitive` (never capped); `antiCheatMarkers` (a match in the game folder, or directly in a folder above it, means never); `denied` (names too generic for a profile); `ignore` (helper programs left out of the game list).
+
 ## App settings (`userData/settings.json`)
 `theme` (system|dark|light), `language` (auto|en|pt-BR), `closeToTray`, `startHidden`, `startHwinfoWithApp` (default off: start an installed HWiNFO once after the app starts, only if it is not running, the app is elevated and its INI already has `SensorsSM=1`; never edits the INI, no arguments), `notifications`, `checkIntervalMin` (5-1440),
 `installDir` (ThrottleStop folder, empty = automatic), `checkForUpdates` (default on), `lastSeenVersion`, `lastCleanup`, `cs2Exe` (a cs2.exe the user picked: a drive path ending in `cs2.exe`, empty = detect through Steam). Invalid values are rejected.

@@ -1,0 +1,30 @@
+{
+  "cap": 60,
+  "folder": "RivaTuner Statistics Server",
+  "exe": "RTSS.exe",
+  "profileDir": "Profiles",
+  "templateDir": "ProfileTemplates",
+  "globalProfile": "Global",
+  "competitive": [
+    "cs2.exe",
+    "VALORANT-Win64-Shipping.exe",
+    "r5apex.exe",
+    "r5apex_dx12.exe",
+    "FortniteClient-Win64-Shipping.exe",
+    "RainbowSix.exe",
+    "TslGame.exe",
+    "cod.exe",
+    "Overwatch.exe",
+    "RocketLeague.exe",
+    "dota2.exe",
+    "League of Legends.exe"
+  ],
+  "antiCheatMarkers": ["EasyAntiCheat", "BattlEye"],
+  "denied": [
+    "app.exe", "client.exe", "game.exe", "launcher.exe", "main.exe", "setup.exe", "shipping.exe", "start.exe",
+    "explorer.exe", "java.exe", "javaw.exe", "python.exe", "steam.exe", "RTSS.exe", "MSIAfterburner.exe"
+  ],
+  "excludedAppIds": [228980, 250820, 1070560, 1391110, 1628350, 1493710, 2180100],
+  "excludedAppNames": ["SteamVR", "Steamworks Common Redistributables", "Steam Linux Runtime*", "Proton [0-9]*", "Proton Experimental", "Proton Hotfix"],
+  "ignore": ["crash", "unins", "setup", "redist", "dxsetup", "dotnet", "easyanticheat", "battleye", "beservice", "launcher", "helper", "report"]
+}
