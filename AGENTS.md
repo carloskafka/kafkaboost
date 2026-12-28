@@ -48,7 +48,7 @@ Root launchers and `install.cmd`; `app/` Electron UI (thin: logic in `scripts/li
 
 ## Commands
 ```powershell
-Invoke-Pester tests                                                   # unit tests (319)
+Invoke-Pester tests                                                   # unit tests (323)
 cd app; node --test "test/*.test.js"                                  # node tests (197)
 powershell -File tools\run-uitest.ps1                                 # UI checks in demo mode (275 + 16)
 powershell -File scripts\Steps.ps1 -Step health -InstallDir "<dir>"   # read-only verdict + live telemetry (no admin needed)
