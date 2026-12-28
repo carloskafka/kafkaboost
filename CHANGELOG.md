@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.9.0](https://github.com/carloskafka/kafkaboost/compare/v1.8.0...v1.9.0) (2026-12-28)
+
+
+### Features
+
+* **app:** add a Frame caps page with manual NVIDIA steps ([#69](https://github.com/carloskafka/kafkaboost/issues/69)) ([12546f1](https://github.com/carloskafka/kafkaboost/commit/12546f1ae2d0bd3378ab507681dc602467bfdd2d))
+
+
+### Bug Fixes
+
+* **scripts:** read access rules without Get-Acl ([#68](https://github.com/carloskafka/kafkaboost/issues/68)) ([05e8247](https://github.com/carloskafka/kafkaboost/commit/05e82478d330360cc712ec1efd3ceacfdb0fb01d))
+
 ## [1.8.0](https://github.com/carloskafka/kafkaboost/compare/v1.7.0...v1.8.0) (2026-12-27)
 
 
