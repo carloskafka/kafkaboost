@@ -26,7 +26,7 @@ Describe 'Auto FPS cap' {
                 New-Item -ItemType Directory -Force (Split-Path -Parent $path) | Out-Null
                 Set-Content $path 'fake' -Encoding ASCII
             }
-            Set-Content (Join-Path $script:Steam "steamapps\appmanifest_$AppId.acf") "`"AppState`"`n{`n`t`"name`"`t`t`"$Dir Name`"`n`t`"installdir`"`t`t`"$Dir`"`n}" -Encoding ASCII
+            Set-Content (Join-Path $script:Steam "steamapps\appmanifest_$AppId.acf") "`"AppState`"`n{`n`t`"appid`"`t`t`"$AppId`"`n`t`"name`"`t`t`"$Dir Name`"`n`t`"installdir`"`t`t`"$Dir`"`n}" -Encoding ASCII
             return $common
         }
         # a fresh fake PC; every seam of FpsCap.ps1 is replaced
@@ -454,6 +454,33 @@ Describe 'Auto FPS cap' {
         Assert-Equal (Set-Marked 'Witcher' 'witcher3.exe').code 'msg.fpscap.antiCheat' 'refused'
         Assert-Equal (Get-Value 'witcher3.exe.cfg' 'Hooking' 'EnableHooking') '0' 'not hooked'
         Assert-Equal @((Get-FpsState).data.games)[0].class 'anticheat' 'remembered'
+    }
+
+    It 'MVP1-F24 does not list Steam tools and runtimes, by app id or by name' {
+        $null = Add-SteamGame 'Witcher' @('witcher3.exe') 1
+        $null = Add-SteamGame 'Renamed Redist' @('vc_x64.exe') 228980
+        $null = Add-SteamGame 'SteamVR' @('vrserver.exe') 2
+        $null = Add-SteamGame 'Proton 9.0' @('proton.exe') 3
+        Set-Content (Join-Path $script:Steam 'steamapps\appmanifest_2.acf') "`"AppState`"`n{`n`t`"appid`"`t`t`"2`"`n`t`"name`"`t`t`"SteamVR`"`n`t`"installdir`"`t`t`"SteamVR`"`n}" -Encoding ASCII
+        Set-Content (Join-Path $script:Steam 'steamapps\appmanifest_3.acf') "`"AppState`"`n{`n`t`"appid`"`t`t`"3`"`n`t`"name`"`t`t`"Proton 9.0`"`n`t`"installdir`"`t`t`"Proton 9.0`"`n}" -Encoding ASCII
+        Assert-Equal ((@((Get-FpsGames).data.games) | ForEach-Object { $_.name }) -join ',') 'Witcher Name' 'games only'
+    }
+
+    It 'MVP1-W91 says again after a competitive game that a protecting profile differs' {
+        $null = Invoke-FpsEnable
+        Set-Text (Join-Path $script:ProfileDir 'cs2.exe.cfg') "[Hooking]`r`nEnableHooking`t`t= 1`r`n"
+        $null = Invoke-Watch @({ Start-Playing 'cs2.exe' 'C:\g\cs2.exe' }, { Stop-Playing })
+        Assert-Equal @($script:Events | Where-Object { $_.event -eq 'differs' }).Count 2 'sent again'
+    }
+
+    It 'MVP1-W90 says when the differing profiles are back to normal' {
+        $null = Invoke-FpsEnable
+        $profile = Join-Path $script:ProfileDir 'cs2.exe.cfg'
+        $script:Ours = [IO.File]::ReadAllBytes($profile)
+        Set-Text $profile "[Hooking]`r`nEnableHooking`t`t= 1`r`n"
+        $null = Invoke-Watch @({ [IO.File]::WriteAllBytes((Join-Path $script:ProfileDir 'cs2.exe.cfg'), $script:Ours) })
+        $differs = @($script:Events | Where-Object { $_.event -eq 'differs' })
+        Assert-Equal (($differs | ForEach-Object { $_.files }) -join '|') 'cs2.exe.cfg|' 'raised then cleared'
     }
 
     It 'MVP1-F23 finds the exe of an Unreal style Steam game' {

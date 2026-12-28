@@ -473,10 +473,17 @@ function Test-FpsIgnoredExe($Config, [string]$Exe) {
     return $false
 }
 
+# Steam installs tools and runtimes like games
+function Test-FpsExcludedApp($Config, [string]$AppId, [string]$Name) {
+    if ($Config.excludedAppIds -contains $AppId) { return $true }
+    return [bool]@($Config.excludedAppNames | Where-Object { $Name -like $_ }).Count
+}
+
 function Get-FpsSteamGame($Config, [string]$Library, [string]$Manifest) {
     $name = [regex]::Match($Manifest, '"name"\s+"([^"]*)"').Groups[1].Value
     $dir = [regex]::Match($Manifest, '"installdir"\s+"([^"]*)"').Groups[1].Value
     if (-not $dir -or $dir -match '[\\/:]|^\.') { return }
+    if (Test-FpsExcludedApp $Config ([regex]::Match($Manifest, '"appid"\s+"(\d+)"').Groups[1].Value) $name) { return }
     $folder = Join-Path $Library "steamapps\common\$dir"
     if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return }
     $exes = @(Get-ChildItem -LiteralPath $folder -Recurse -Depth $script:FpsScanDepth -File -Filter '*.exe' -ErrorAction SilentlyContinue |
@@ -560,7 +567,7 @@ function Get-FpsDiffering($Config, $State, $Processes) {
 
 function Send-FpsDiffering($Watch, [string[]]$Files) {
     $joined = $Files -join ', '
-    if ($joined -and $joined -ne $Watch.differs) { Send-FpsEvent $Watch 'differs' @{ files = $joined } }
+    if ($joined -ne $Watch.differs) { Send-FpsEvent $Watch 'differs' @{ files = $joined } }
     $Watch.differs = $joined
 }
 
@@ -585,7 +592,10 @@ function Close-FpsInstalled($Config) {
 }
 
 function Close-FpsForGame($Config, $Watch, [string]$Exe) {
-    if (-not $Watch.competitive) { Send-FpsEvent $Watch 'competitive' @{ exe = $Exe } }
+    if (-not $Watch.competitive) {
+        Send-FpsEvent $Watch 'competitive' @{ exe = $Exe }
+        $Watch.differs = ''   # said again after the game if it still holds
+    }
     $Watch.competitive = $true
     $Watch.startFailed = $false
     try { $closed = Close-FpsInstalled $Config } catch {

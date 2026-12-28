@@ -254,6 +254,8 @@ Steam is only read (`HKCU\Software\Valve\Steam`, `libraryfolders.vdf`, `appmanif
 
 ## Automatic frame cap with RivaTuner (`config/fpscap.json`): what is written where
 
+The Steam game list leaves out tools and runtimes (SteamVR, Steamworks Common Redistributables, Proton, Steam Linux Runtime): an app whose id is in `excludedAppIds` or whose name matches a pattern in `excludedAppNames` is not listed.
+
 `scripts/lib/FpsCap.ps1` writes only RivaTuner Statistics Server profiles in `Program Files (x86)\RivaTuner Statistics Server\Profiles`, only with RivaTuner closed (asked first), and reads every file back:
 
 | File | Value written |
