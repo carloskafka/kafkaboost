@@ -4,8 +4,8 @@
 const crypto = require('crypto');
 const { RULES } = require('./settings');
 
-// machine paths and bookkeeping stay out of the file
-const SKIP = ['installDir', 'cs2Exe', 'lastCleanup', 'lastSeenVersion'];
+// machine paths, bookkeeping and opt-ins that need their own consent stay out of the file
+const SKIP = ['installDir', 'cs2Exe', 'lastCleanup', 'lastSeenVersion', 'fpsCap'];
 const APP_KEYS = Object.keys(RULES).filter((k) => !SKIP.includes(k));
 const APP_PARTS = ['app', 'apps'];
 

@@ -66,6 +66,15 @@ contextBridge.exposeInMainWorld('kb', {
     copy: (snapshot) => ipcRenderer.invoke('sensors:copy', snapshot),
     save: (snapshot) => ipcRenderer.invoke('sensors:save', snapshot)
   },
+  fpscap: {
+    state: () => ipcRenderer.invoke('fpscap:state'),
+    enable: (opts) => ipcRenderer.invoke('fpscap:enable', opts),
+    disable: () => ipcRenderer.invoke('fpscap:disable'),
+    mark: (opts) => ipcRenderer.invoke('fpscap:mark', opts),
+    revert: (opts) => ipcRenderer.invoke('fpscap:revert', opts),
+    pick: () => ipcRenderer.invoke('fpscap:pick'),
+    onUpdate: (cb) => ipcRenderer.on('fpscap:update', (_e, st) => cb(st))
+  },
   cs2: {
     pickExe: () => ipcRenderer.invoke('dialog:cs2exe')
   },

@@ -157,9 +157,9 @@ Light and dark theme, English and Brazilian Portuguese.
 
 <img src="docs/assets/cs2-options.png" alt="Counter-Strike 2 page: autoexec.cfg lines with explanations, backup and restore (demo data)" width="560">
 
-- **Frame caps** (Windows; *Tune > Frame caps*) shows the steps to set a per-program **Max Frame Rate** yourself in NVIDIA Control Panel (*Manage 3D settings > Program Settings*). It suggests 146, which you can edit; the number only changes the step text and is not saved. KafkaBoost neither reads nor changes this NVIDIA setting. The menu names on the page were not checked against NVIDIA Control Panel, in English or Portuguese.
+- **Frame caps** (Windows; *Tune > Frame caps*), two parts. (1) An **automatic 60 cap** through RivaTuner Statistics Server, off by default: if RivaTuner is missing the page offers to install it with winget, only after you agree. Turning it on previews the profile changes, then keeps RivaTuner open except while a competitive game runs; only games you mark get the cap, it applies the next time you start them, and anti-cheat games never get one. *Turn off* stops this but keeps the profiles and the global "no detection" setting; *Undo all changes* restores the old files. **Not tried with a real game**; no FPS or anti-cheat claim. (2) The steps to set a per-program NVIDIA **Max Frame Rate** yourself (suggested 146, editable, not saved; KafkaBoost neither reads nor changes it; the menu names come from the NVIDIA app language files and were not followed on screen).
 
-<img src="docs/assets/fpscap.png" alt="Frame caps page: manual NVIDIA Max Frame Rate steps with an editable suggested value (demo data)" width="560">
+<img src="docs/assets/fpscap.png" alt="Frame caps page: the RivaTuner 60 cap controls, the game list and the manual NVIDIA steps (demo data)" width="560">
 
 Every screen is in the [live docs](https://carloskafka.github.io/kafkaboost/about-app.html#/walkthrough). Screenshots come from
 demo mode (`tools\make-shots.ps1`). Linux, macOS and other CPUs get an explanation screen instead.
@@ -232,7 +232,7 @@ KafkaBoost.cmd/.command/.lnk  launchers for the app
 app/                   Electron app: src/ (main, preload, settings, updates, i18n, tray, demo), renderer/, build/ (icons), test/ (node tests)
 config/                ThrottleStop.settings.ini, HWiNFO64.INI, defaults.json, tweaks.json (tweak catalog), sensors.json (pinned sensor library), gpu.json (GPU undervolt), fpscap.json (automatic FPS cap), hwinfo.json (official HWiNFO page, signer)
 scripts/               Install-Tuning.ps1, Steps.ps1, Create-Shortcut.ps1, lib/ (Tuning, Health, Tweaks, Cleanup, Restore, Sensors, Gpu, Hwinfo, FpsCap), monitoring/, maintenance/
-tests/                 Pester tests for the library (323)
+tests/                 Pester tests for the library (330)
 tools/                 make-icons.js, make-shots.ps1, run-uitest.ps1 (UI checks)
 docs/                  GitHub Pages site (index.html landing, about-app.html docs hub, compare/download/faq/privacy/terms, pt-br/ mirror, site.css, site.js, assets/) and the reference documents
 local/                 git-ignored: backups, evidence, experiments

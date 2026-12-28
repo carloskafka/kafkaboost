@@ -75,7 +75,9 @@ async function run({ win, dir, shot, js, sleep, demo, settings, PLATFORM }) {
     await js(win, "document.querySelector('.main').scrollTop = 0; 0"); await sleep(300); await shot(win, out('gpu'));
     await click('#gpuPreview'); await until("!document.getElementById('gpuPreviewOut').hidden"); await sleep(300);
     await js(win, "document.querySelector('#gpuPreviewOut details').open = true; document.getElementById('gpuPreview').closest('.card').scrollIntoView({ block: 'start' }); 0"); await sleep(500); await shot(win, out('gpu-preview'));
-    await click('.tab[data-view=fpscap]'); await sleep(600); await shot(win, out('fpscap'));
+    demo.resetFpsCap(); Object.assign(demo.state.fpscap, { installed: true, enabled: true, games: [{ exe: 'StoryGame.exe', name: 'Demo Story Game', class: 'offline' }, { exe: 'Shooter.exe', name: 'Demo Online Shooter', class: 'anticheat' }] });
+    await click('.tab[data-view=fpscap]'); await sleep(900); await js(win, "document.querySelector('.main').scrollTop = 0; 0"); await sleep(300); await shot(win, out('fpscap'));
+    demo.resetFpsCap();
     demo.resetGpu();
     // Setup backup and restore: a file opened for comparison
     demo.resetSetup();

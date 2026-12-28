@@ -241,6 +241,15 @@
       }
     },
     {
+      "id": "rtss",
+      "name": "RivaTuner Statistics Server",
+      "category": "tools",
+      "desc": "Frame limiter and on-screen display, used by the Frame caps page.",
+      "ids": {
+        "win32": "Guru3D.RTSS"
+      }
+    },
+    {
       "id": "7zip",
       "name": "7-Zip",
       "category": "tools",

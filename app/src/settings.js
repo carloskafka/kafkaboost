@@ -17,6 +17,7 @@ const DEFAULTS = Object.freeze({
   checkForUpdates: true,      // look at GitHub Releases every few hours (a lookup only; nothing downloads without a click)
   lastSeenVersion: '',        // version whose "what's new" was already shown
   lastCleanup: null,          // ISO time of the last cleanup run
+  fpsCap: false,              // keep RivaTuner running with the frame cap profiles; set only after fpscap-enable succeeded
   cs2Exe: '',                 // a cs2.exe the user picked when Steam did not reveal it ('' = detect through Steam)
   autoClean: false,           // during a recorded play session, run RAMMap "working-sets" when standby memory is high (opt-in, needs the RAMMap consent)
   autoCleanThresholdPct: 50,  // standby share of total memory that triggers an auto clean
@@ -31,6 +32,7 @@ const RULES = Object.freeze({
   startHidden: isBool,
   startHwinfoWithApp: isBool,
   autoRecord: isBool,
+  fpsCap: isBool,
   notifications: isBool,
   checkIntervalMin: (v) => Number.isInteger(v) && v >= 5 && v <= 1440,
   installDir: (v) => typeof v === 'string' && v.length <= 260,

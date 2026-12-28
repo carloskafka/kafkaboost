@@ -357,3 +357,8 @@ test('default runner: arguments are passed as-is (no shell), a missing program i
   const missing = await defaultRunner('definitely-not-a-real-program-kb', []);
   assert.equal(missing.error, 'ENOENT');
 });
+
+test('S-fps3 RivaTuner can be installed through winget only (nothing is bundled)', () => {
+  const rtss = catalog.apps.find((a) => a.id === 'rtss');
+  assert.deepStrictEqual(rtss && rtss.ids, { win32: 'Guru3D.RTSS' });
+});

@@ -299,8 +299,37 @@
             <h1 data-i18n="fpscap.title">Frame caps</h1>
             <p class="muted" data-i18n="fpscap.intro"></p>
           </div>
+          <span id="fpsStatus" class="chip"></span>
+        </div>
+        <div id="fpsResult" class="result" hidden></div>
+        <div id="fpsNotice" class="result warn" hidden></div>
+        <div class="card">
+          <h2 class="h2" data-i18n="fpscap.auto.title"></h2>
+          <p class="muted" data-i18n="fpscap.auto.note"></p>
+          <p id="fpsAdmin" class="muted" data-i18n="msg.fpscap.needsAdmin" hidden></p>
+          <div class="inline">
+            <button id="fpsInstall" class="btn primary" type="button" data-i18n="fpscap.install" hidden></button>
+            <button id="fpsEnable" class="btn primary" type="button" data-i18n="fpscap.enable"></button>
+            <button id="fpsDisable" class="btn" type="button" data-i18n="fpscap.disable"></button>
+            <button id="fpsRevert" class="btn ghost" type="button" data-i18n="fpscap.revert"></button>
+          </div>
+        </div>
+        <div id="fpsAsk" class="card" hidden>
+          <h2 class="h2" data-i18n="fpscap.ask.title"></h2>
+          <p id="fpsAskName" class="muted"></p>
+          <div id="fpsAskAnswers" class="inline"></div>
         </div>
         <div class="card">
+          <h2 class="h2" data-i18n="fpscap.games.title"></h2>
+          <p id="fpsNoGames" class="muted" data-i18n="fpscap.games.none"></p>
+          <table class="kv"><tbody id="fpsGames"></tbody></table>
+          <div class="inline">
+            <button id="fpsScan" class="btn" type="button" data-i18n="fpscap.games.scan"></button>
+            <button id="fpsPick" class="btn" type="button" data-i18n="fpscap.games.add"></button>
+          </div>
+          <table class="kv"><tbody id="fpsFound"></tbody></table>
+        </div>
+        <div id="fpsNvCard" class="card">
           <h2 class="h2" data-i18n="fpscap.nvidia.title"></h2>
           <div class="inline">
             <label for="fpsNvCap" data-i18n="fpscap.nvidia.value"></label>
@@ -852,7 +881,8 @@
   <script src="js/help.js"></script>
 <script src="js/updatelogic.js"></script>
   <script src="js/updates.js"></script>
-  <script src="js/fpscap.js"></script>
+  <script src="js/fpscaplogic.js"></script>
+<script src="js/fpscap.js"></script>
   <script src="js/boot.js"></script>
 </body>
 </html>

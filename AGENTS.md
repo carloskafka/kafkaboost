@@ -7,7 +7,7 @@ The product is called **KafkaBoost**. The GitHub repository is also called `kafk
 
 ## What this repository is
 A guided, reversible ThrottleStop tuning for a Lenovo Legion 83DE (i9-14900HX, RTX 4090 Laptop, Windows 11), the scripts that apply
-and verify it, and an Electron app on top (called **KafkaBoost** in the UI; side menu with tabs: **Home** (health check, This PC), **Tune** (overview, CPU thermal tuning wizard, GPU undervolt page: off by default, real apply and rollback not verified, Windows tweaks = 31-tweak catalog, Counter-Strike 2, Frame caps: manual NVIDIA per-program frame cap steps, nothing read or changed, Windows only), **Monitor** (Live sensors, Memory: live Windows memory counters and the RAMMap cleanup page, Windows only; Play sessions: recorder + boost clock advice, Windows only), **Maintain** (Cleanup, Apps: install/remove curated apps with winget / Homebrew / Flatpak, apt, dnf, pacman), **Backup & undo** (Setup file: backup and restore, not tried on a freshly formatted PC; Undo & restore points), **Settings**, **Help**; English + pt-BR, light/dark theme, update check with changelog). **Done and verified (2026-10-10):** peak 90 C,
+and verify it, and an Electron app on top (called **KafkaBoost** in the UI; side menu with tabs: **Home** (health check, This PC), **Tune** (overview, CPU thermal tuning wizard, GPU undervolt page: off by default, real apply and rollback not verified, Windows tweaks = 31-tweak catalog, Counter-Strike 2, Frame caps: opt-in 60 cap for marked games through RivaTuner plus manual NVIDIA per-program steps, Windows only), **Monitor** (Live sensors, Memory: live Windows memory counters and the RAMMap cleanup page, Windows only; Play sessions: recorder + boost clock advice, Windows only), **Maintain** (Cleanup, Apps: install/remove curated apps with winget / Homebrew / Flatpak, apt, dnf, pacman), **Backup & undo** (Setup file: backup and restore, not tried on a freshly formatted PC; Undo & restore points), **Settings**, **Help**; English + pt-BR, light/dark theme, update check with changelog). **Done and verified (2026-10-10):** peak 90 C,
 no thermal throttling in a 19-minute CS2 session, game smooth, 0 WHEA errors (`docs/RESULTS.md`).
 
 Live tuning (profile 0, saved in `ThrottleStop.ini`, applied at every logon by the scheduled task `ThrottleStop_Autostart`):
@@ -40,7 +40,7 @@ specific to this chip: **do not present them as valid for another CPU** (presets
 14. **Updates and "Apply recommended":** read the full rule 14 in `docs/AGENT-DETAILS.md` before touching update or Apply-recommended code.
 15. **RAMMap (Optimizations > Memory cleanup):** Microsoft Sysinternals freeware: never commit or bundle; download only after the consent box from the address in `config/rammap.json`, zip must hold `RAMMap64.exe` with a Valid signature from exactly `Microsoft Corporation`; started only from our own folder, with `-accepteula` plus one switch from the config allow-list (the page sends an action id, never a switch), never a second copy; a counter Windows does not report is *missing*, never 0; no FPS or "fixes the memory leak" claim, only the before/after counters we measured. Optional auto clean (off by default, separate consent, never FPS-promising): only inside a recording play session, only `working-sets`, only above the standby threshold and outside the cooldown, marked `trigger: auto` in the history; it switches itself off with one notice if RAMMap is missing, unsigned or not elevated.
 16. **GPU undervolt (Optimizations > GPU undervolt):** off by default, RTX 4090 Laptop only, fixed 1950 MHz at 800 mV in profile 1 of MSI Afterburner; risky (consents enforced in PowerShell, never recommended, no FPS or stability claim); back up before writing, close Afterburner only with consent; "command sent", never "verified". Full text in `docs/AGENT-DETAILS.md`.
-17. **Automatic FPS cap (RivaTuner):** off by default, engine only so far (no page yet); detection is off (`EnableHooking=0`) in `Global` and every competitive profile, only games the user marks get `Limit=60`, anti-cheat or unsure = never; RivaTuner is closed while a competitive game runs; no FPS or anti-cheat safety claim. Full text in `docs/AGENT-DETAILS.md`.
+17. **Automatic FPS cap (RivaTuner):** off by default, opt-in on the Frame caps page, every write previewed, RivaTuner installed only after consent, not tried with a real game; detection is off (`EnableHooking=0`) in `Global` and every competitive profile, only games the user marks get `Limit=60`, anti-cheat or unsure = never; RivaTuner is closed while a competitive game runs; no FPS or anti-cheat safety claim. Full text in `docs/AGENT-DETAILS.md`.
 Full text of rules 11-17, the Layout table and the Roadmap/open items: `docs/AGENT-DETAILS.md` (read only the section you need).
 
 ## Layout (short)
@@ -48,9 +48,9 @@ Root launchers and `install.cmd`; `app/` Electron UI (thin: logic in `scripts/li
 
 ## Commands
 ```powershell
-Invoke-Pester tests                                                   # unit tests (323)
-cd app; node --test "test/*.test.js"                                  # node tests (197)
-powershell -File tools\run-uitest.ps1                                 # UI checks in demo mode (275 + 16)
+Invoke-Pester tests                                                   # unit tests (330)
+cd app; node --test "test/*.test.js"                                  # node tests (221)
+powershell -File tools\run-uitest.ps1                                 # UI checks in demo mode (285 + 16)
 powershell -File scripts\Steps.ps1 -Step health -InstallDir "<dir>"   # read-only verdict + live telemetry (no admin needed)
 powershell -File scripts\Create-Shortcut.ps1                          # shortcut with the app icon
 cd app; npm install; npm start                                        # the app (needs admin for changes)

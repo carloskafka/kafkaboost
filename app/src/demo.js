@@ -361,7 +361,44 @@ function setupStep(step, opts) {
   return res(true, 'reverted');
 }
 
+// Frame caps (demo): RivaTuner starts missing; nothing is written or started. Codes match scripts/lib/FpsCap.ps1.
+function resetFpsCap() { state.fpscap = { installed: false, enabled: false, running: false, games: [] }; }
+resetFpsCap();
+const FPS_DEMO_GAMES = [
+  { name: 'Demo Story Game', dir: 'D:\\SteamLibrary\\steamapps\\common\\StoryGame', antiCheat: false, exes: [{ exe: 'StoryGame.exe', path: 'D:\\SteamLibrary\\steamapps\\common\\StoryGame\\StoryGame.exe' }, { exe: 'StoryGameEditor.exe', path: 'D:\\SteamLibrary\\steamapps\\common\\StoryGame\\StoryGameEditor.exe' }] },
+  { name: 'Demo Online Shooter', dir: 'D:\\SteamLibrary\\steamapps\\common\\Shooter', antiCheat: true, exes: [{ exe: 'Shooter.exe', path: 'D:\\SteamLibrary\\steamapps\\common\\Shooter\\Shooter.exe' }] }
+];
+function fpscapStep(step, opts) {
+  const f = state.fpscap;
+  const res = (ok, code, args = {}, data = null) => ({ logs: [], res: { ok, code: 'msg.fpscap.' + code, args, message: code, data } });
+  const excluded = (file) => ({ file, values: [{ section: 'Hooking', key: 'EnableHooking', old: '1', new: '0' }] });
+  const capped = (file) => ({ file, values: [{ section: 'Hooking', key: 'EnableHooking', old: null, new: '1' }, { section: 'Framerate', key: 'Limit', old: null, new: '60' }] });
+  const profile = (file) => (['offline', 'online'].includes(opts.fpsClass) ? capped(file) : excluded(file));
+  if (step === 'fpscap-state') return res(true, 'state', {}, { installed: f.installed, running: f.running, enabled: f.enabled, games: f.games.slice(), admin: true });
+  if (step === 'fpscap-scan') return res(true, 'scanned', {}, { games: FPS_DEMO_GAMES });
+  if (step === 'fpscap-watch') {
+    const unknown = { event: 'unknown', exe: 'NewGame.exe', path: 'D:\\SteamLibrary\\steamapps\\common\\NewGame\\NewGame.exe' };
+    f.running = f.installed;
+    return { ...res(true, 'watched'), logs: ['FPS ' + JSON.stringify({ event: 'started' }), 'FPS ' + JSON.stringify(unknown)] };
+  }
+  if (step === 'fpscap-stop') { const ours = f.running; f.running = false; return res(true, ours ? 'rtssStopped' : 'rtssNotOurs'); }
+  if (step === 'fpscap-revert') {
+    if (!f.enabled) return res(true, 'revert.nothing');
+    f.enabled = false; f.games = []; return res(true, 'reverted');
+  }
+  if (!f.installed) return res(false, 'notInstalled');
+  if (step === 'fpscap-preview') return res(true, 'preview', {}, { files: opts.fpsExe ? [profile(opts.fpsExe + '.cfg')] : [excluded('Global'), excluded('cs2.exe.cfg')] });
+  if (step === 'fpscap-enable') { f.enabled = true; return res(true, 'enabled', {}, { files: ['Global', 'cs2.exe.cfg'] }); }
+  if (!f.enabled) return res(false, 'notEnabled');
+  const game = FPS_DEMO_GAMES.find((g) => g.exes[0].exe === opts.fpsExe);
+  if (game && game.antiCheat && (opts.fpsClass === 'offline' || opts.fpsClass === 'online')) return res(false, 'antiCheat');
+  if (f.running && !opts.fpsCloseRtss) return res(false, 'closeNeeded');
+  f.games = f.games.filter((g) => g.exe !== opts.fpsExe).concat({ exe: opts.fpsExe, path: opts.fpsPath || '', name: opts.fpsName || opts.fpsExe, class: opts.fpsClass });
+  return res(true, 'marked', { exe: opts.fpsExe }, { class: opts.fpsClass, appliesNextStart: false });
+}
+
 function demoStep(step, opts = {}, configDir) {
+  if (step.startsWith('fpscap-')) return fpscapStep(step, opts);
   if (step.startsWith('setup-')) return setupStep(step, opts);
   if (step.startsWith('gpu-')) return gpuStep(step, opts);
   if (step.startsWith('rammap-')) return rammapStep(step, opts);
@@ -469,9 +506,10 @@ function appsService(catalog, platform) {
   const install = async (ref) => {
     const result = await service.install(ref);
     if (result.ok && ref.appId === 'msi-afterburner') state.gpu.installed = true;
+    if (result.ok && ref.appId === 'rtss') state.fpscap.installed = true;
     return result;
   };
   return { ...service, install };
 }
 
-module.exports = { resetSetup, demoStep, state, updateCheck, updateDownload, resetUpdate, appsService, demoAppsFile, resetCs2, CS2_DEMO_EXE, resetGpu };
+module.exports = { resetSetup, demoStep, state, updateCheck, updateDownload, resetUpdate, appsService, demoAppsFile, resetCs2, CS2_DEMO_EXE, resetGpu, resetFpsCap };

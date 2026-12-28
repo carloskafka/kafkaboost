@@ -109,3 +109,9 @@ test('M2-04 valid auto clean values survive a reload and sanitize drops junk', (
   const clean = sanitize({ autoClean: 'true', autoCleanThresholdPct: 5, autoCleanCooldownMin: 99 });
   assert.equal(clean.autoClean, false); assert.equal(clean.autoCleanThresholdPct, 50); assert.equal(clean.autoCleanCooldownMin, 10);
 });
+
+test('S-fps1 the automatic frame cap is off by default and only takes a boolean', () => {
+  assert.equal(DEFAULTS.fpsCap, false);
+  assert.equal(sanitize({ fpsCap: true }).fpsCap, true);
+  assert.equal(sanitize({ fpsCap: 'yes' }).fpsCap, false);
+});

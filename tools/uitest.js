@@ -493,7 +493,7 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
   const cardBtn = (id) => `document.querySelector('.app-card[data-id="${id}"] .btn')`;
   const cardChip = (id) => js(win, `document.querySelector('.app-card[data-id="${id}"] .chip').textContent`);
   await click('[data-view=apps]'); await sleep(1800);
-  check('Apps lists the 22 catalog apps and names winget', (await js(win, "document.querySelectorAll('.app-card').length")) === 22 && (await q('#appsManager')).includes('winget'), await q('#appsManager'));
+  check('Apps lists the 23 catalog apps and names winget', (await js(win, "document.querySelectorAll('.app-card').length")) === 23 && (await q('#appsManager')).includes('winget'), await q('#appsManager'));
   check('Apps marks installed ones', (await cardChip('chrome')) === 'Installed' && (await cardChip('obs')) !== 'Installed');
   await click('#appsChips [data-cat=browsers]'); await sleep(200);
   check('an Apps category chip filters the cards', (await js(win, "document.querySelectorAll('.app-card').length")) === 3);
@@ -725,8 +725,8 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     const bad = [];
     for (const v of ['', '0', '-5', '12.5']) { await typeCap(v); await sleep(100); if (!((await stepText()) || '').includes('146')) bad.push(v); }
     check('S7 an empty or invalid value falls back to the suggested 146', bad.length === 0, bad.join('|'));
-    const page = (await q('#fpscap')) || '';
-    check('S7 the page says it is manual and never claims the cap was set or checked', page.includes('by hand') && !/RivaTuner|anti-cheat|\bFPS\b|\bverified\b|\bchecked\b|cap is set/i.test(page), page);
+    const page = (await q('#fpsNvCard')) || '';
+    check('S7 the NVIDIA card says it is manual and never claims the cap was set or checked', page.includes('by hand') && !/RivaTuner|anti-cheat|\bFPS\b|\bverified\b|\bchecked\b|cap is set/i.test(page), page);
     check('S7 the value is not saved', JSON.stringify(settings.get()) === settingsBefore);
     await typeCap('90');
     const language = settings.get().language;
@@ -734,6 +734,39 @@ async function runChecks({ win, js, sleep, settings, demo, startHwinfoWithApp, o
     await js(win, "KB.showView('fpscap')"); await sleep(400);
     check('S7 the page is translated to Portuguese and keeps the typed value', (await q('#fpscap h1')) === 'Limites de quadros' && ((await q('#fpsNvSteps')) || '').includes('app NVIDIA') && ((await stepText()) || '').includes('90'), await stepText());
     await click('[data-view=settings]'); await sleep(300); await setVal('langSel', language); await sleep(700);
+  }
+
+  // ---- Frame caps: automatic RivaTuner cap ---------------------------------------------------------------------------
+  {
+    demo.resetFpsCap();
+    const dialogOpen = () => js(win, "document.getElementById('confirmDlg').open");
+    const answer = async (id) => { await until(dialogOpen); const text = await q('#cfBody'); await click(id); await sleep(300); return text || ''; };
+    const enabled = (id) => js(win, `!document.getElementById('${id}').disabled`);
+    const rows = () => js(win, "[...document.querySelectorAll('#fpsGames tr')].map((r) => r.textContent).join('|')");
+    const press = (scope, label) => until(() => js(win, `(()=>{const b=[...document.querySelectorAll('${scope} button')].find((x) => x.textContent.startsWith('${label}') && !x.disabled);if(b)b.click();return !!b})()`));
+    const go = async (id) => { await until(() => enabled(id)); await click(`#${id}`); };
+    await js(win, "KB.showView('fpscap')"); await sleep(600);
+    check('S-fps-ui1 RivaTuner missing: only the install offer', await visible('fpsInstall') && !(await enabled('fpsEnable')));
+    await go('fpsInstall'); await answer('#cfCancel');
+    check('S-fps-ui2 cancelling the install consent installs nothing', !demo.state.fpscap.installed);
+    await go('fpsInstall'); const install = await answer('#cfOk'); await until(() => enabled('fpsEnable'));
+    check('S-fps-ui3 install after consent, naming winget', demo.state.fpscap.installed && install.includes('winget') && !(await visible('fpsInstall')), install);
+    await go('fpsEnable'); const preview = await answer('#cfCancel');
+    check('S-fps-ui4 the enable preview shows the changes and Cancel writes nothing', preview.includes('EnableHooking') && !demo.state.fpscap.enabled && settings.get().fpsCap === false, preview);
+    await go('fpsEnable'); await answer('#cfOk'); await until(() => visible('fpsAsk'));
+    check('S-fps-ui5 turned on, and the new game is asked about', settings.get().fpsCap === true && (await q('#fpsStatus')) === 'On' && ((await q('#fpsAskName')) || '').includes('NewGame.exe'), await q('#fpsAskName'));
+    await press('#fpsAskAnswers', 'Offline'); const mark = await answer('#cfOk'); const close = await answer('#cfOk');
+    await until(async () => ((await rows()) || '').includes('NewGame.exe'));
+    check('S-fps-ui6 marking previews the 60 limit, asks to close RivaTuner and lists the game', mark.includes('-> 60') && close.includes('opens again') && (await rows()).includes('RivaTuner 60') && ((await q('#fpsResult')) || '').includes('next time'), `${mark} / ${close}`);
+    await go('fpsScan'); await until(async () => ((await q('#fpsFound')) || '').includes('Demo Online Shooter'));
+    await press('#fpsFound tr:nth-child(2)', 'Choose'); await sleep(200);
+    check('S-fps-ui7 an anti-cheat game is never offered a cap', !((await q('#fpsAskAnswers')) || '').includes('cap at 60'), await q('#fpsAskAnswers'));
+    check('S-fps-ui8 a game with several programs lets the user pick', (await js(win, "document.querySelectorAll('#fpsFound select option').length")) === 2);
+    await go('fpsDisable'); await until(async () => (await q('#fpsStatus')) === 'Off');
+    check('S-fps-ui9 turn off keeps the games', settings.get().fpsCap === false && (await rows()).includes('NewGame.exe'));
+    await go('fpsRevert'); await answer('#cfOk'); await until(() => visible('fpsNoGames'));
+    check('S-fps-ui10 undo all removes them', !demo.state.fpscap.enabled && (await rows()) === '');
+    demo.resetFpsCap();
   }
 
   function finish() {

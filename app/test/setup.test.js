@@ -138,3 +138,8 @@ test('every ThrottleStop key KafkaBoost restores has a readable name in both lan
     assert.deepEqual(keys.filter((k) => !dict[`setup.ini.${k}`]), [], lang);
   }
 });
+
+test('S-fps2 a setup file neither carries nor turns on the automatic frame cap', () => {
+  assert.ok(!APP_KEYS.includes('fpsCap'));
+  assert.strictEqual(require('../src/setup').readApp({ settings: { fpsCap: true } }), null);
+});
