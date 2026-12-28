@@ -489,6 +489,24 @@ Describe 'GPU undervolt' {
         Assert-Equal (Test-GpuPathTrusted (New-Sandbox)) $false 'a folder of the user'
     }
 
+    # a Windows PowerShell started by PowerShell 7 inherits module folders whose Security module it cannot load
+    It 'reads access rules when the Security module cannot be loaded' {
+        $modules = New-Sandbox
+        $fake = New-Item -ItemType Directory (Join-Path $modules 'Microsoft.PowerShell.Security')
+        Set-Content (Join-Path $fake 'Microsoft.PowerShell.Security.psd1') "@{ ModuleVersion = '7.0.0.0'; PowerShellVersion = '99.0'; CmdletsToExport = 'Get-Acl' }"
+        $probe = Join-Path (New-Sandbox) 'probe.ps1'
+        $lib = Join-Path $PSScriptRoot '..\scripts\lib'
+        Set-Content $probe @"
+`$env:PSModulePath = '$modules;' + `$env:PSModulePath
+`$ErrorActionPreference = 'Stop'
+. '$lib\Sensors.ps1'
+. '$lib\Gpu.ps1'
+Test-GpuPathTrusted `$env:windir
+"@
+        $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $probe 2>&1 | Out-String
+        Assert-Equal $out.Trim() 'True' 'the Windows folder'
+    }
+
     It 'MVP1-R10 keeps a copy of what a forced rollback replaces' {
         New-GpuSandbox
         $null = Invoke-Apply
